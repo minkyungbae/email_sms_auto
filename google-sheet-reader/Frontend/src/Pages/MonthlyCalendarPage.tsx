@@ -2,7 +2,7 @@
  * @file MonthlyCalendarPage.tsx
  * @author 배민경
  * @created 2026-11-25
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 월별 교육 일정을 달력 형태로 조회하는 화면
  *
@@ -17,6 +17,11 @@
  * - 워크스페이스(GW / DS)별 화면 분리: 전달받은 사업 데이터만 조회
  * - 사업 구분 필터 삭제
  * - 서버 캐시 사용, 새로고침 버튼은 캐시 무시 후 시트 재조회, 데이터 기준 시각 표시
+ *
+ * 20261130 수정:
+ * - GW 일정 묶음 표시: 근무 날짜·지역·수요처명·반명·근무시간·근무유형이 모두 같은 행은
+ *   강사가 달라도 일정 1건으로 묶고, 상세 화면에서 배정 강사 목록으로 표시
+ * - 달력 / 일자별 목록 / 월간 요약의 건수는 묶인 일정 기준
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -55,7 +60,8 @@ type CalendarEvent = {
   title: string
   subtitle: string
   time: string
-  record: EducationRecord
+  record: EducationRecord // 대표 행 (공통 항목 표시용)
+  records: EducationRecord[] // 20261130 추가: 같은 일정으로 묶인 전체 행 (강사별 행)
 }
 
 /** 월별 조회 결과 */
@@ -171,6 +177,7 @@ function toCalendarEvent(record: EducationRecord, index: number): CalendarEvent 
       subtitle: course,
       time: toText(getValue(record, '시간')),
       record,
+      records: [record], // 20261130 추가: DS는 묶지 않음 (행 1개 = 일정 1건)
     }
   }
 
@@ -185,7 +192,56 @@ function toCalendarEvent(record: EducationRecord, index: number): CalendarEvent 
     subtitle: instructor,
     time: toText(getValue(record, '근무시간')),
     record,
+    records: [record], // 20261130 추가: groupCalendarEvents 에서 같은 일정끼리 합침
   }
+}
+
+// ---------------------------------------
+// 20261130 추가: GW 같은 일정 묶기
+// 아래 항목이 모두 같으면 강사만 다른 같은 수업으로 보고 1건으로 합침
+// ---------------------------------------
+const GW_GROUP_KEYS = ['지역', '내용(수요처명)', '반명', '근무시간', '근무유형'] // + 근무 날짜
+
+/** 비교용 값: 앞뒤 공백 제거, 연속 공백 1칸으로 통일 */
+function toGroupText(value: EducationValue | undefined): string {
+  return toText(value).replace(/\s+/g, ' ')
+}
+
+function getGroupKey(event: CalendarEvent): string {
+  if (event.business !== 'GW') return event.key // DS는 묶지 않음
+
+  return ['GW', event.date, ...GW_GROUP_KEYS.map((key) => toGroupText(getValue(event.record, key)))]
+    .join('\u0001')
+}
+
+/** 묶인 일정의 보조 문구: 반명 · 강사 이름(1명) 또는 강사 N명 */
+function getGroupSubtitle(records: EducationRecord[]): string {
+  const className = toText(getValue(records[0], '반명'))
+  const instructorText =
+    records.length > 1
+      ? `강사 ${records.length}명`
+      : toText(getValue(records[0], '강사이름'))
+
+  return [className, instructorText].filter(Boolean).join(' · ')
+}
+
+function groupCalendarEvents(events: CalendarEvent[]): CalendarEvent[] {
+  const groups = new Map<string, CalendarEvent>()
+
+  events.forEach((event) => {
+    const groupKey = getGroupKey(event)
+    const group = groups.get(groupKey)
+
+    if (group) {
+      group.records.push(event.record)
+    } else {
+      groups.set(groupKey, { ...event, key: groupKey, records: [event.record] })
+    }
+  })
+
+  return Array.from(groups.values(), (group) =>
+    group.business === 'GW' ? { ...group, subtitle: getGroupSubtitle(group.records) } : group,
+  )
 }
 
 /** 시간 문자열의 시작 시각을 분 단위로 변환 (예: "9:00~10:40" → 540, 시간 없음 → 맨 뒤) */
@@ -209,6 +265,7 @@ function compareEvents(first: CalendarEvent, second: CalendarEvent): number {
 // =======================================
 // 4. 사업별 상세 항목
 // =======================================
+// 20261130 수정: GW 상세 항목을 일정 공통 항목 / 강사별 항목으로 분리
 const GW_DETAIL_FIELDS: { label: string; key: string }[] = [
   { label: '근무 날짜', key: '근무날짜' },
   { label: '지역', key: '지역' },
@@ -216,6 +273,10 @@ const GW_DETAIL_FIELDS: { label: string; key: string }[] = [
   { label: '반명', key: '반명' },
   { label: '근무시간', key: '근무시간' },
   { label: '근무유형', key: '근무유형' },
+]
+
+// 20261130 추가: 배정 강사 표 항목 (묶인 행마다 1줄)
+const GW_INSTRUCTOR_FIELDS: { label: string; key: string }[] = [
   { label: '강사 이름', key: '강사이름' },
   { label: '강사 유형', key: '강사유형' },
   { label: '연락처', key: '연락처' },
@@ -307,7 +368,11 @@ function CalendarModal({
             </h2>
             <p>
               {isEvent
-                ? `${formatKoreanDate(state.event.date)}${state.event.time ? ` · ${state.event.time}` : ''}`
+                ? [ // 20261130 수정: 묶인 일정은 강사 수 표시
+                    formatKoreanDate(state.event.date),
+                    state.event.time,
+                    state.event.records.length > 1 ? `강사 ${state.event.records.length}명` : '',
+                  ].filter(Boolean).join(' · ')
                 : `교육 일정 ${dayEvents.length}건`}
             </p>
           </div>
@@ -343,6 +408,35 @@ function CalendarModal({
                   ),
                 )}
               </dl>
+
+              {/* 20261130 추가: 같은 일정으로 묶인 배정 강사 목록 */}
+              {state.event.business === 'GW' && (
+                <div className="calendar-instructor-section">
+                  <h3>배정 강사 <span>{state.event.records.length}명</span></h3>
+                  <div className="calendar-instructor-scroll">
+                    <table className="calendar-instructor-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">No.</th>
+                          {GW_INSTRUCTOR_FIELDS.map((field) => (
+                            <th key={field.key} scope="col">{field.label}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {state.event.records.map((record, index) => (
+                          <tr key={index}>
+                            <td>{index + 1}</td>
+                            {GW_INSTRUCTOR_FIELDS.map((field) => (
+                              <td key={field.key}>{getDetailValue(record, field.key)}</td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </>
           ) : (
             /* 5-2. 일자별 교육 목록 */
@@ -454,9 +548,12 @@ function MonthlyCalendarPage({ businessType }: { businessType: BusinessType }) {
 
         forceRefreshRef.current = false // 20261126 추가: 새로고침 요청 처리 완료
 
-        const events = records
-          .map(toCalendarEvent)
-          .filter((event): event is CalendarEvent => event !== null)
+        // 20261130 수정: 같은 일정(GW) 묶은 뒤 정렬
+        const events = groupCalendarEvents(
+          records
+            .map(toCalendarEvent)
+            .filter((event): event is CalendarEvent => event !== null),
+        )
           .sort((first, second) => first.date.localeCompare(second.date) || compareEvents(first, second))
 
         setMonthData({
@@ -700,6 +797,10 @@ function MonthlyCalendarPage({ businessType }: { businessType: BusinessType }) {
                             {event.time && <em>{event.time.split(/[~\-–]/)[0].trim()}</em>}
                             {event.title}
                           </span>
+                          {/* 20261130 추가: 묶인 일정의 강사 수 */}
+                          {event.records.length > 1 && (
+                            <b className="calendar-event-count">{event.records.length}명</b>
+                          )}
                         </button>
                       </li>
                     ))}
