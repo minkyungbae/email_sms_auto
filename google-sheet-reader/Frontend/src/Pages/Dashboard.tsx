@@ -2,7 +2,7 @@
  * @file Dashboard.tsx
  * @author 배민경
  * @created 2026-11-18
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 메인 화면 구성.
  *
@@ -28,6 +28,8 @@
  * - 2026-11-26: GW에 운영 데이터 메뉴 추가 (수요처 정보 / 운영 인력 / 강사 배정 / 강사비 / 교구재)
  * - 2026-11-26: GW에 MBO 메뉴 추가 (MBO 시트 4~21행)
  * - 2026-11-27: "사업 소개" 메뉴 이름을 "홈"으로 변경 (사이트 첫 화면)
+ * - 2026-11-30: 메뉴 순서 변경 (홈 → MBO → 교육실적현황 → 월별캘린더) / 교육안내 메뉴를 교구재현황 아래로 이동
+ *               메뉴명 변경 (교육실적현황 / 월별캘린더 / 교육안내 / 수요처별 / 운영인력별 / 강사배정 / 강사비용 / 교구재현황)
  *
  * 주요 기능:
  * - 좌측 사이드바 및 메뉴
@@ -75,7 +77,7 @@ const WORKSPACES: Record<BusinessType, {
     avatar: 'GW',
     name: '강원SW미래채움',
     label: 'GW · 강원SW미래채움',
-    views: ['dashboard', 'education', 'mbo', 'calendar', 'logs', 'demand', 'staff', 'assignment', 'fee', 'materials'], // 20261126 수정: 운영 데이터·MBO 추가
+    views: ['dashboard', 'mbo', 'education', 'calendar', 'demand', 'staff', 'assignment', 'fee', 'materials', 'logs'], // 20261126 수정: 운영 데이터·MBO 추가
     defaultView: 'dashboard',
   },
   DS: {
@@ -93,15 +95,15 @@ const WORKSPACE_ORDER: BusinessType[] = ['GW', 'DS']
 // 20261126 수정: group 추가 (menu: 주 메뉴 / operations: 운영 데이터)
 const NAV_ITEMS: { view: DashboardView; icon: IconName; label: string; group: 'menu' | 'operations' }[] = [
   { view: 'dashboard', icon: 'dashboard', label: '홈', group: 'menu' }, // 20261127 수정: 사업 소개 → 홈
-  { view: 'education', icon: 'book', label: '교육 실적 현황', group: 'menu' },
-  { view: 'mbo', icon: 'chart', label: 'MBO', group: 'menu' }, // 20261126 추가
-  { view: 'calendar', icon: 'calendar', label: '월별 캘린더', group: 'menu' },
-  { view: 'logs', icon: 'file', label: '교육 안내 발송', group: 'menu' },
-  { view: 'demand', icon: 'building', label: '수요처 정보', group: 'operations' },
-  { view: 'staff', icon: 'users', label: '운영 인력', group: 'operations' },
-  { view: 'assignment', icon: 'clipboard', label: '강사 배정', group: 'operations' },
-  { view: 'fee', icon: 'wallet', label: '강사비', group: 'operations' },
-  { view: 'materials', icon: 'box', label: '교구재', group: 'operations' },
+  { view: 'mbo', icon: 'chart', label: 'MBO', group: 'menu' }, // 20261126 추가 (20261130: 홈 아래로 이동)
+  { view: 'education', icon: 'book', label: '교육실적현황', group: 'menu' }, // 20261130 수정
+  { view: 'calendar', icon: 'calendar', label: '월별캘린더', group: 'menu' }, // 20261130 수정
+  { view: 'demand', icon: 'building', label: '수요처별', group: 'operations' }, // 20261130 수정: 수요처 정보 → 수요처별
+  { view: 'staff', icon: 'users', label: '운영인력별', group: 'operations' }, // 20261130 수정: 운영 인력 → 운영인력별
+  { view: 'assignment', icon: 'clipboard', label: '강사배정', group: 'operations' }, // 20261130 수정
+  { view: 'fee', icon: 'wallet', label: '강사비용', group: 'operations' }, // 20261130 수정: 강사비 → 강사비용
+  { view: 'materials', icon: 'box', label: '교구재현황', group: 'operations' }, // 20261130 수정: 교구재 → 교구재현황
+  { view: 'logs', icon: 'file', label: '교육안내', group: 'operations' }, // 20261130 수정: 교육 안내 발송 → 교육안내, 교구재현황 아래로 이동
 ]
 
 const NAV_GROUPS: { group: 'menu' | 'operations'; caption: string }[] = [
@@ -116,14 +118,14 @@ const NAV_GROUPS: { group: 'menu' | 'operations'; caption: string }[] = [
 // =======================================
 const PAGE_TITLES: Record<DashboardView, string> = {
   dashboard: '홈', // 20261127 수정: 사업 소개 → 홈
-  education: '교육 실적 현황',
-  calendar: '월별 캘린더',
-  logs: '교육 안내 발송',
-  demand: '수요처 정보', // 20261126 추가
-  staff: '운영 인력', // 20261126 추가
-  assignment: '강사 배정', // 20261126 추가
-  fee: '강사비', // 20261126 추가
-  materials: '교구재', // 20261126 추가
+  education: '교육실적현황', // 20261130 수정
+  calendar: '월별캘린더', // 20261130 수정
+  logs: '교육안내', // 20261130 수정
+  demand: '수요처별', // 20261126 추가 (20261130 수정)
+  staff: '운영인력별', // 20261126 추가 (20261130 수정)
+  assignment: '강사배정', // 20261126 추가 (20261130 수정)
+  fee: '강사비용', // 20261126 추가 (20261130 수정)
+  materials: '교구재현황', // 20261126 추가 (20261130 수정)
   mbo: 'MBO', // 20261126 추가
 }
 
