@@ -2,7 +2,7 @@
  * @file PerformanceTables.tsx
  * @author 배민경
  * @created 2026-11-25
- * @updated 2026-11-25
+ * @updated 2026-11-30
  * @description
  * 교육 실적 현황 화면의 집계 표 (스프레드시트 현황표 구성 반영)
  *
@@ -13,6 +13,8 @@
  * - MonthlyGoalTable   : 월별 전체 (월 누적 목표 달성률)
  *
  * 20261125 수정: 표 문구 띄어쓰기 정리, '년도' → '연도'
+ * 20261130 수정: 모든 표에 TableColGroup 적용 → 열 너비 통일
+ *               (기간·지역 열 고정 너비, 숫자 열은 남은 너비를 균등 분배)
  */
 
 import type { ReactNode } from 'react'
@@ -36,7 +38,8 @@ function formatMonth(month: number): string {
   return `${String(month).padStart(2, '0')}월`
 }
 
-/** 월 선택 (표 안의 월 칸에 표시) */
+/** 월 선택 (표 안의 월 칸에 표시)
+ * 20261130 참고: 교육실적현황 월 누적 표에서는 더 이상 사용하지 않음 (다른 화면 재사용 대비 유지) */
 export function MonthSelect({
   value,
   onChange,
@@ -59,6 +62,27 @@ export function MonthSelect({
         </option>
       ))}
     </select>
+  )
+}
+
+/**
+ * 20261130 추가: 표 열 너비 통일
+ * - 기간(연도/월) 열, 지역 열은 모든 표에서 같은 고정 너비
+ * - 나머지 숫자 열은 남은 공간을 똑같이 나눠 가짐 (table-layout: fixed)
+ * - 기간 열이 없는 표는 첫 열을 '기간 + 지역' 너비로 맞춰 아래/위 표와 숫자 열 위치를 일치시킴
+ */
+type LeadColumn = 'period' | 'region' | 'periodRegion'
+
+function TableColGroup({ lead, dataCount }: { lead: LeadColumn[]; dataCount: number }) {
+  return (
+    <colgroup>
+      {lead.map((type, index) => (
+        <col key={`lead-${index}`} className={`perf-col-${type}`} />
+      ))}
+      {Array.from({ length: dataCount }, (_, index) => (
+        <col key={`data-${index}`} />
+      ))}
+    </colgroup>
   )
 }
 
@@ -129,6 +153,8 @@ export function RegionSummaryTable({
   return (
     <div className="perf-table-scroll">
       <table className="perf-table">
+        {/* 20261130 추가: 열 너비 통일 (연도/월 · 지역 · 숫자 6열) */}
+        <TableColGroup lead={['period', 'region']} dataCount={SUMMARY_COLUMNS.length} />
         <thead>
           <tr>
             <th scope="col">{periodLabel}</th>
@@ -164,6 +190,8 @@ export function MonthlyRegionTable({
   return (
     <div className="perf-table-scroll">
       <table className="perf-table">
+        {/* 20261130 추가: 열 너비 통일 (연도/월 · 지역 · 숫자 6열) */}
+        <TableColGroup lead={['period', 'region']} dataCount={SUMMARY_COLUMNS.length} />
         <thead>
           <tr>
             <th scope="col">월</th>
@@ -206,6 +234,8 @@ export function DemandTypeTable({
   return (
     <div className="perf-table-scroll">
       <table className="perf-table">
+        {/* 20261130 추가: 열 너비 통일 (연도 · 지역 · 학교 구분 + 총 합계) */}
+        <TableColGroup lead={['period', 'region']} dataCount={types.length + 1} />
         <thead>
           <tr>
             <th scope="col">연도</th>
@@ -270,6 +300,12 @@ export function EduTypeTable({
   return (
     <div className="perf-table-scroll">
       <table className="perf-table">
+        {/* 20261130 추가: 열 너비 통일
+            기간 열이 없는 총 누적 표는 지역 열을 '기간+지역' 너비로 넓혀 월 누적 표와 숫자 열 위치를 맞춤 */}
+        <TableColGroup
+          lead={hasPeriod ? ['period', 'region'] : ['periodRegion']}
+          dataCount={types.length * 2 + 1}
+        />
         <thead>
           <tr>
             {hasPeriod && <th scope="col" rowSpan={2}>{periodLabel}</th>}
@@ -386,6 +422,8 @@ export function HourBucketTable({
   return (
     <div className="perf-table-scroll">
       <table className="perf-table">
+        {/* 20261130 추가: 열 너비 통일 (연도/월 · 차시 구간 + 총 합계) */}
+        <TableColGroup lead={['period']} dataCount={HOUR_BUCKETS.length + 1} />
         <BucketHeader firstLabel={firstLabel} />
         <tbody>
           <tr>
@@ -408,6 +446,8 @@ export function MonthlyBucketTable({
   return (
     <div className="perf-table-scroll">
       <table className="perf-table">
+        {/* 20261130 추가: 열 너비 통일 (연도/월 · 차시 구간 + 총 합계) */}
+        <TableColGroup lead={['period']} dataCount={HOUR_BUCKETS.length + 1} />
         <BucketHeader firstLabel="월" />
         <tbody>
           {months.map(({ month, values }) => (
@@ -448,6 +488,8 @@ export function MonthlyGoalTable({
   return (
     <div className="perf-table-scroll">
       <table className="perf-table">
+        {/* 20261130 추가: 열 너비 통일 (월 · 전체/8차시 이상 각 3열) */}
+        <TableColGroup lead={['period']} dataCount={6} />
         <thead>
           <tr>
             <th scope="col">월</th>

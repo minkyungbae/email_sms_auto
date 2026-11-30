@@ -529,11 +529,43 @@
 }
 
 /* 20261125 수정: 표 색상 진하게, 숫자 가운데 정렬, 컬럼 구분선 추가 */
+/* 20261130 수정: 모든 표 열 너비 통일 (기간·지역 열 고정, 숫자 열 균등 분배) */
 .perf-table {
+  --perf-col-period: 120px; /* 20261130 추가: 연도/월 열 너비 */
+  --perf-col-region: 96px;  /* 20261130 추가: 지역 열 너비 */
+
   width: 100%;
+  min-width: 960px; /* 좁은 화면에서는 열이 찌그러지지 않고 가로 스크롤 */
   border-collapse: collapse;
+  table-layout: fixed; /* 20261130 추가: colgroup 너비 기준으로 열 고정 */
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* 20261130 추가: TableColGroup 열 너비 (PerformanceTables.tsx) */
+.perf-table .perf-col-period {
+  width: var(--perf-col-period);
+}
+
+.perf-table .perf-col-region {
+  width: var(--perf-col-region);
+}
+
+/* 기간 열이 없는 표의 첫 열 = 기간 + 지역 너비 */
+.perf-table .perf-col-periodRegion {
+  width: calc(var(--perf-col-period) + var(--perf-col-region));
+}
+
+/* 20261130 추가: 고정 너비에서 긴 머리글(예: 기타(아동센터/센터교육/도서관등))은 줄바꿈 */
+.perf-table thead th {
+  white-space: normal;
+  word-break: keep-all;
+}
+
+/* 20261130 추가: 칸보다 긴 값은 말줄임 처리 */
+.perf-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .perf-table th,

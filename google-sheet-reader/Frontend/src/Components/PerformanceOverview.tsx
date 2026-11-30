@@ -21,9 +21,9 @@
  * - 연간 교육 유형별 (총 누적 / 월 누적)
  * - 연간 교육 차시별 (총 누적 / 월 누적 / 월별)
  * - 월별 전체 (목표 달성 / 교육 유형별 월×지역)
- * 
  * 20261126 수정: 조회 시각 문구 통일 ("마지막 조회" → "기준 데이터")
- * 20261130 수정: 월 누적 == 1월~이번 달까지 쌓인 실적을 합쳐서 보여주도록 수정
+ * 20261130 수정: 월 누적 표(연간 전체 / 교육 유형별 / 교육 차시별)를 월 선택 방식 → 1월~기준 월 누적 방식으로 변경
+ *               (올해는 이번 달까지, 지난 연도는 데이터가 있는 마지막 월까지 합산 · 기간 칸에 연도 표시)
  */
 
 import { useEffect, useMemo, useState } from 'react'
@@ -43,7 +43,7 @@ import {
   MonthlyRegionTable,
   RegionSummaryTable,
   TableCaption,
-} from './PerformanceTables'
+} from './PerformanceTables' // 20261130 삭제: MonthSelect (월 누적 표의 월 선택 제거)
 import { getPerformanceData } from '../Services/PerformanceService'
 import type { PerformanceResult } from '../Types/performance'
 import {
@@ -127,6 +127,7 @@ function PerformanceOverview() {
   // ---------------------------------------
   const [selectedYear, setSelectedYear] = useState<number | null>(null)
   const [targets, setTargets] = useState<Targets>(loadTargets)
+  // 20261130 삭제: summaryMonth / eduTypeMonth / bucketMonth (월 누적 표별 선택 월 상태)
 
   const [monthlyEduType, setMonthlyEduType] = useState(ALL_EDU_TYPES) // 월별 전체 - 교육 유형
 
@@ -193,6 +194,7 @@ function PerformanceOverview() {
   const yearSummary = useMemo(() => summarizeByRegion(rows, regions), [rows, regions])
   const uniqueDemandCount = useMemo(() => countUniqueDemands(rows), [rows]) // 20261125 추가: 지역 구분 없는 수요처 수
 
+  // 20261130 수정: 선택 월 1개 → 1월~기준 월 누적
   const monthSummary = useMemo(
     () => summarizeByRegion(cumulativeRows, regions),
     [cumulativeRows, regions],
@@ -205,6 +207,7 @@ function PerformanceOverview() {
 
   const eduTypeYear = useMemo(() => sumByEduType(rows, regions, eduTypes), [rows, regions, eduTypes])
 
+  // 20261130 수정: 선택 월 1개 → 1월~기준 월 누적
   const eduTypeMonthData = useMemo(
     () => sumByEduType(cumulativeRows, regions, eduTypes),
     [cumulativeRows, regions, eduTypes],
@@ -212,6 +215,7 @@ function PerformanceOverview() {
 
   const bucketYear = useMemo(() => sumHourBuckets(rows), [rows])
 
+  // 20261130 수정: 선택 월 1개 → 1월~기준 월 누적
   const bucketMonthData = useMemo(
     () => sumHourBuckets(cumulativeRows),
     [cumulativeRows],
@@ -469,6 +473,7 @@ function PerformanceOverview() {
           <section className="surface-card perf-table-card">
             <h2 className="perf-table-title">연간 전체</h2>
             {/* 20261125 추가: 표 설명 */}
+            {/* 20261130 수정: 월 누적 설명을 누적 기간 기준으로 변경 */}
             <p className="perf-table-note">
               지역별 수요처 수, 교육 차시, 수료 인원을 집계한 표입니다.
               연 누적은 {yearLabel} 전체, 월 누적은 {cumulativeLabel}(종료 월 기준)까지 누적된 실적입니다.
@@ -488,6 +493,7 @@ function PerformanceOverview() {
               total={yearSummary.total}
             />
 
+            {/* 20261130 수정: 월 선택 → 연도 표시, 소제목에 누적 기간 표시 */}
             <TableCaption>월 누적 ({cumulativeLabel})</TableCaption>
             <RegionSummaryTable
               periodLabel="연도"
@@ -525,6 +531,7 @@ function PerformanceOverview() {
               {...eduTypeYear}
             />
 
+            {/* 20261130 수정: 월 선택 → 연도 표시, 소제목에 누적 기간 표시 */}
             <TableCaption>월 누적 ({cumulativeLabel})</TableCaption>
             <EduTypeTable
               periodLabel="연도"
@@ -542,6 +549,7 @@ function PerformanceOverview() {
             <TableCaption>총 누적</TableCaption>
             <HourBucketTable firstLabel="연도" firstCell={yearLabel} values={bucketYear} />
 
+            {/* 20261130 수정: 월 선택 → 연도 표시, 소제목에 누적 기간 표시 */}
             <TableCaption>월 누적 ({cumulativeLabel})</TableCaption>
             <HourBucketTable firstLabel="연도" firstCell={yearLabel} values={bucketMonthData} />
 
