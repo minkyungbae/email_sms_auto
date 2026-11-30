@@ -2,11 +2,11 @@
  * @file NotificationService.js
  * @author 배민경
  * @created 2026-10-06
- * @updated 2026-11-13
+ * @updated 2026-11-30
  * @description
  * 발송 대상의 채널 및 사업 유형에 따라 이메일과 문자(SMS/LMS)를 통합 발송
  *
- * 주요 기능 :
+ * 주요 기능:
  * - GW / DS 사업별 발송 처리
  * - GW : 이메일 및 SMS 발송
  * - DS : 담당교사 / 주강사 / 보조강사 역할별 SMS 발송
@@ -15,6 +15,7 @@
  * - 이메일 미리보기 모드 지원
  * - 발송 성공 / 실패 / 스킵 결과 관리
  * 
+ * @history
  * 20261117 수정: 불필요한 로그 삭제 및 수정 작업함
  */
 
@@ -25,7 +26,7 @@ const SmsService = require("./SmsService");
 const CONFIG = require("../Configs/Config");
 
 
-// 상수 정의 20261113 추가
+// 상수 정의 (20261113 추가)
 const BUSINESS_TYPES = {
     GW: "GW",
     DS: "DS",
@@ -76,7 +77,7 @@ async function sendTarget(target, options = {}) {
 
 
 // =============================================================
-// 2. 공통 실제 발송 함수 20261113 리팩터링
+// 2. 공통 실제 발송 함수 (20261113 리팩터링)
 //
 // 이메일 / SMS / LMS 실제 발송을 공통 처리
 //
@@ -140,7 +141,7 @@ async function executeDelivery({
 }
 
 // =============================================================
-// 3. GW 발송 20261113 수정
+// 3. GW 발송 (20261113 수정)
 // 이메일 및 SMS/LMS
 // =============================================================
 async function sendGwTarget(target, options = {}) {
@@ -161,7 +162,7 @@ async function sendGwTarget(target, options = {}) {
 
 
     // ---------------------------------------------------------
-    // 3-2. 이메일 수신 주소 결정 20261113 수정
+    // 3-2. 이메일 수신 주소 결정 (20261113 수정)
     // ---------------------------------------------------------
     let emailRecipient = "";
 
@@ -261,7 +262,7 @@ async function sendGwTarget(target, options = {}) {
 }
 
 // =============================================================
-// 4. GW 이메일 발송 미리보기 모드 20261113 리팩터링
+// 4. GW 이메일 발송 미리보기 모드 (20261113 리팩터링)
 // =============================================================
 async function sendGwEmail({
     target,
@@ -317,10 +318,10 @@ async function sendGwEmail({
 
 
 // =============================================================
-// 5. GW SMS / LMS 발송 20261113 리팩터링
+// 5. GW SMS / LMS 발송 (20261113 리팩터링)
 // =============================================================
 async function sendGwSms({ target, recipient, message }) {
-    
+
     return await executeDelivery({
         sender: (to, smsMessage) => SmsService.send(to, smsMessage),
         recipient,
@@ -387,7 +388,7 @@ async function sendDsTarget(target, options = {}) {
 
 
     // ---------------------------------------------------------
-    // 6-3. 대여 교구 확인 문자 발송 여부 확인 20261113 리팩터링
+    // 6-3. 대여 교구 확인 문자 발송 여부 확인 (20261113 리팩터링)
     // ---------------------------------------------------------
     const isRentalEquipmentCourse = TemplateService.isRentalEquipmentCourse(target);
 

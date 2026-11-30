@@ -2,10 +2,11 @@
  * @file GmailService.js
  * @author 배민경
  * @created 2026-10-06
- * @updated 2026-10-08
+ * @updated 2026-11-30
  * @description
  * 이 파일은 Gmail을 통한 이메일 발송 서비스를 제공.
- * 주요 기능 :
+ * 
+ * 주요 기능:
  * - Gmail SMTP 연결 설정
  * - 이메일 발송 기능
  */
@@ -15,7 +16,7 @@ const nodemailer = require("nodemailer");
 const EMAIL_CONFIG = require("../Configs/GmailConfig");
 
 
-/** Gmail SMTP transporter */
+// Gmail SMTP transporter
 const transporter = nodemailer.createTransport({
     host: EMAIL_CONFIG.HOST,
     port: EMAIL_CONFIG.PORT,
@@ -28,7 +29,7 @@ const transporter = nodemailer.createTransport({
 });
 
 
-/** Gmail SMTP 연결 확인 */
+// Gmail SMTP 연결 확인
 async function verifyConnection() {
     await transporter.verify();
 
@@ -36,7 +37,7 @@ async function verifyConnection() {
 }
 
 
-/** 이메일 발송 */
+// 이메일 발송
 async function sendEmail({ to, subject, text }) {
     if (!to) {
         throw new Error("수신 이메일 주소가 없습니다.");

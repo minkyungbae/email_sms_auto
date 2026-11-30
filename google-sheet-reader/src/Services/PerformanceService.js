@@ -12,6 +12,7 @@
  * - 시트 헤더가 설정과 다를 경우 경고 메시지 반환 (컬럼 이동 감지)
  * - 짧은 시간 메모리 캐시로 반복 조회 시 Apps Script 호출 최소화
  *
+ * @history
  * 20261126 수정: 자체 1분 캐시 → 공통 서버 캐시(DataCache, CacheConfig.TTL_MINUTES) 사용
  */
 

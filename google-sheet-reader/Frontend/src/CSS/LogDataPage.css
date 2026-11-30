@@ -2,10 +2,11 @@
  * @file LogDataPage.css
  * @author 배민경
  * @created 2026-11-18
- * @updated 2026-11-25
+ * @updated 2026-11-30
  * @description
  * 발송 로그 조회 화면 디자인을 설정하는 CSS.
- 
+ *
+ * @history
  * 20261123 추가: 발송 이력 정렬 기준
  * 20261123 수정: 블랙·화이트·그레이 단색 팔레트 통일
  * 20261124 추가: 수동 발송 확인 체크박스 및 저장 상태 표시
@@ -16,8 +17,8 @@
 /* [발송 로그 페이지 전체 및 페이지 전용 색상 변수] */
 .log-data-page {
   width: 100%;
-  --log-color-primary: var(--color-primary); 
-  --log-color-primary-hover: var(--color-primary-hover); 
+  --log-color-primary: var(--color-primary);
+  --log-color-primary-hover: var(--color-primary-hover);
 }
 
 /* [발송 로그 새로고침 버튼] */
@@ -77,7 +78,7 @@
   flex-direction: column;
   justify-content: center;
   padding: 19px;
-  border: 1px solid var(--color-border); 
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   background: #FFFFFF;
   box-shadow: 0 3px 12px rgba(43, 43, 43, 0.025);
@@ -116,7 +117,7 @@
 .log-filter-card,
 .log-table-card {
   padding: 22px;
-  border: 1px solid var(--color-border); 
+  border: 1px solid var(--color-border);
   border-radius: 13px;
   background: #FFFFFF;
   box-shadow: 0 3px 12px rgba(43, 43, 43, 0.025);
@@ -220,7 +221,7 @@
   border: 0;
   border-radius: 7px;
   color: #FFFFFF;
-  background: var(--log-color-primary); 
+  background: var(--log-color-primary);
   font: inherit;
   font-size: 11px;
   font-weight: 650;
@@ -249,7 +250,7 @@
 .log-table-scroll {
   width: 100%;
   overflow-x: auto;
-  overscroll-behavior-x: contain; 
+  overscroll-behavior-x: contain;
 }
 
 /* [발송 이력 테이블 전체] */
@@ -462,12 +463,12 @@
 
 /* [발송 상세 모달 창] */
 .log-detail-modal {
-  display: flex; 
-  flex-direction: column; 
+  display: flex;
+  flex-direction: column;
   width: min(780px, 100%);
   max-height: 90vh;
   overflow: hidden;
-  border: 1px solid var(--color-border); 
+  border: 1px solid var(--color-border);
   border-radius: 14px;
   background: #FFFFFF;
   box-shadow: 0 20px 60px rgba(17, 17, 17, 0.2);
@@ -476,7 +477,7 @@
 /* [발송 상세 모달 상단 헤더] */
 .log-detail-modal-header {
   display: flex;
-  min-width: 0; 
+  min-width: 0;
   align-items: flex-start;
   justify-content: space-between;
   padding: 22px 25px;
@@ -511,7 +512,7 @@
 
 /* [발송 상세 모달 닫기 버튼] */
 .log-modal-close {
-  flex: 0 0 auto; 
+  flex: 0 0 auto;
   width: 31px;
   height: 31px;
   border: 1px solid #ECECEC;
@@ -524,11 +525,11 @@
 
 /* [발송 상세 모달 본문 스크롤 영역] */
 .log-detail-modal-body {
-  flex: 1 1 auto; 
-  min-height: 0; 
+  flex: 1 1 auto;
+  min-height: 0;
   max-height: calc(90vh - 145px);
   overflow-y: auto;
-  overscroll-behavior: contain; 
+  overscroll-behavior: contain;
   padding: 22px 25px;
 }
 
@@ -609,7 +610,7 @@
   border: 0;
   border-radius: 6px;
   color: #FFFFFF;
-  background: var(--log-color-primary); 
+  background: var(--log-color-primary);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -645,13 +646,13 @@
 /* [반응형 조회 조건 영역 제목] */
   .log-section-heading,
   .log-table-heading {
-    align-items: flex-start; 
+    align-items: flex-start;
   }
 
 /* [반응형 조회 조건 영역 제목] */
   .log-section-heading > div,
   .log-table-heading > div {
-    min-width: 0; 
+    min-width: 0;
   }
 
 /* [반응형 발송 로그 검색 필터 입력 영역] */
@@ -694,8 +695,8 @@
 
 /* [반응형 발송 상세 모달 닫기 버튼] */
   .log-modal-close {
-    width: 34px; 
-    height: 34px; 
+    width: 34px;
+    height: 34px;
   }
 
 /* [반응형 발송 상세 모달 하단 버튼 영역] */
@@ -710,38 +711,38 @@
 .log-reset-button:hover,
 .log-pagination button:hover:not(:disabled),
 .log-modal-close:hover {
-  border-color: #D0D0D0; 
-  background: #FFFFFF; 
+  border-color: #D0D0D0;
+  background: #FFFFFF;
 }
 
 /* [로그 조회 버튼 (마우스를 올린 상태)] */
 .log-search-button:hover {
-  background: var(--log-color-primary-hover); 
+  background: var(--log-color-primary-hover);
 }
 
 /* [발송 상세 모달 닫기 확인 버튼 (마우스를 올린 상태)] */
 .log-modal-confirm:hover {
-  background: var(--log-color-primary-hover); 
+  background: var(--log-color-primary-hover);
 }
 
 /* [발송 로그 페이지 전체 및 페이지 전용 색상 변수 (키보드로 포커스된 상태)] */
 .log-data-page button:focus-visible {
-  outline: 3px solid rgba(136, 136, 136, 0.35); 
-  outline-offset: 2px; 
+  outline: 3px solid rgba(136, 136, 136, 0.35);
+  outline-offset: 2px;
 }
 
 /* [발송 로그 페이지 전체 및 페이지 전용 색상 변수 (키보드로 포커스된 상태)] */
 .log-data-page input:focus-visible,
 .log-data-page select:focus-visible {
-  outline: 2px solid rgba(136, 136, 136, 0.35); 
-  outline-offset: 1px; 
+  outline: 2px solid rgba(136, 136, 136, 0.35);
+  outline-offset: 1px;
 }
 
 /* [모션 최소화 설정] */
 @media (prefers-reduced-motion: reduce) {
 /* [반응형 새로고침 아이콘] */
   .log-refresh-icon.is-spinning {
-    animation: none; 
+    animation: none;
   }
 }
 
@@ -968,9 +969,9 @@
   }
 }
 
-/* =======================================================
+/* ========================================
    20261125 추가: 문자·이메일 개별 발송
-======================================================= */
+======================================== */
 
 /* [새 메시지 작성 버튼] */
 .log-compose-button {

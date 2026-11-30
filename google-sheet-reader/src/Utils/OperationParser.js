@@ -12,11 +12,11 @@
  * 대상 시트:
  * - 1.수요처정보_ROW     → parseDemand
  * - 1.운영인력정보_ROW   → parseStaff
- * - 2.강사배정           → parseAssignment
+ * - 2.강사배정          → parseAssignment
  * - 5.센터_강사비(연간)  → parseFeeAnnual
  * - 6.센터_강사비(지역)  → parseFeeRegion
- * - 7.센터_교구재        → parseMaterials
- * - MBO                  → parseMbo (20261127 수정: 최종목표지표 표 기준)
+ * - 7.센터_교구재       → parseMaterials
+ * - MBO               → parseMbo (20261127 수정: 최종목표지표 표 기준)
  */
 
 

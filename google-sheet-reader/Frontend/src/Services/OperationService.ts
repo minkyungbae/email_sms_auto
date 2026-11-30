@@ -2,22 +2,19 @@
  * @file OperationService.ts
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-27
+ * @updated 2026-11-30
  * @description
  * 운영 데이터(수요처정보 / 운영인력정보 / 강사배정 / 센터 강사비 / 센터 교구재) 조회 API 요청
  * 20261127 추가: MBO 진행현황 수정 (PATCH /api/operations/mbo/progress/:row)
+ * 20261130 리팩터링: isRecord → ApiClient 공통 함수 사용
  */
 
 import { API_CONFIG, createMboProgressApiUrl, createOperationApiUrl } from '../Configs/api'
-import { requestApiData } from './ApiClient'
+import { isRecord, requestApiData } from './ApiClient'
 import type { MboProgressResult, OperationDataMap, OperationKey, OperationResult } from '../Types/operations'
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 // =======================================
-// 운영 데이터 조회
+// 1. 운영 데이터 조회
 // refresh=true 이면 서버 캐시를 무시하고 시트를 다시 조회
 // =======================================
 export async function getOperationData<K extends OperationKey>(
@@ -47,7 +44,7 @@ export async function getOperationData<K extends OperationKey>(
 }
 
 // =======================================
-// MBO 진행현황 수정 (시트에 바로 저장)
+// 2. MBO 진행현황 수정 (시트에 바로 저장)
 // name: 성과지표 이름 (시트 행이 바뀌었는지 확인용)
 // 20261127 추가
 // =======================================

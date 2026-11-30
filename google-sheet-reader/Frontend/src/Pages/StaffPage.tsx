@@ -2,12 +2,13 @@
  * @file StaffPage.tsx
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 운영 인력 화면 (시트: 1.운영인력정보_ROW)
  * - 지역 / 담당 역할 / 강사 구분 / 소속기관 필터, 검색
  * - 주민번호는 표시하지 않음, 계좌번호는 끝 4자리만 표시 (Apps Script·서버에서 처리)
  *
+ * @history 
  * 20261126 수정: 강사 구분 컬럼 배지 강조 삭제 (일반 텍스트)
  * 20261126 추가: 지역 컬럼·필터 (시트 B열 "지역" 추가 반영)
  * 20261126 수정: 표를 줄이고 행을 누르면 상세 보기
@@ -63,7 +64,7 @@ const COLUMNS: OpsColumn<SheetRecord>[] = [
 
 
 // =======================================
-// 상세 패널
+// 1. 상세 패널
 // =======================================
 function StaffDetail({ person, onClose }: { person: SheetRecord | null; onClose: () => void }) {
   if (!person) {
@@ -122,7 +123,7 @@ function StaffDetail({ person, onClose }: { person: SheetRecord | null; onClose:
 
 
 // =======================================
-// 화면
+// 2. 화면
 // =======================================
 function StaffPage() {
   const { result, data, error, isLoading, reload } = useOperationData('staff')

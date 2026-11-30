@@ -2,7 +2,7 @@
  * @file performanceStats.ts
  * @author 배민경
  * @created 2026-11-25
- * @updated 2026-11-25
+ * @updated 2026-11-30
  * @description
  * 교육 실적 현황(수료실적_RAW) 집계 함수
  *
@@ -45,7 +45,7 @@ const EDU_TYPE_ORDER: string[] = []
 // =======================================
 // 2. 값 변환 함수
 // =======================================
-/** "1,234", " 12 ", "8.5" → 숫자 / 변환 불가 시 0 */
+// "1,234", " 12 ", "8.5" → 숫자 / 변환 불가 시 0
 export function parseNumber(value: string): number {
   const cleaned = String(value ?? '').replace(/[,\s명회교시]/g, '')
   const parsed = Number.parseFloat(cleaned)
@@ -58,7 +58,7 @@ function parseYearFrom(value: string): number | null {
   return match ? Number(match[1]) : null
 }
 
-/** "2026-07-31", "2026. 7. 31", "2026/07" 형식에서 월 추출 */
+// "2026-07-31", "2026. 7. 31", "2026/07" 형식에서 월 추출
 function parseMonthFromDate(value: string): number | null {
   const match = String(value ?? '').match(/20\d{2}\s*[-./년]\s*(\d{1,2})/)
   if (!match) return null
@@ -67,7 +67,7 @@ function parseMonthFromDate(value: string): number | null {
   return month >= 1 && month <= 12 ? month : null
 }
 
-/** 종료월: "7월", "07", "7", "2026-07", "2026. 7. 31" 모두 지원 */
+// 종료월: "7월", "07", "7", "2026-07", "2026. 7. 31" 모두 지원
 export function parseMonth(value: string): number | null {
   const fromDate = parseMonthFromDate(value)
   if (fromDate) return fromDate
@@ -127,13 +127,13 @@ export function getDemandTypes(rows: PerformanceRow[]): string[] {
   return orderValues(rows.map((row) => row.demandType), DEMAND_TYPE_ORDER)
 }
 
-/** 데이터에 있는 연도 (최신순) */
+// 데이터에 있는 연도 (최신순)
 export function getYears(rows: PerformanceRow[]): number[] {
   return [...new Set(rows.map((row) => row.year).filter((year): year is number => year !== null))]
     .sort((first, second) => second - first)
 }
 
-/** 데이터가 있는 마지막 월 (없으면 null) */
+// 데이터가 있는 마지막 월 (없으면 null)
 export function getLatestMonth(rows: PerformanceRow[]): number | null {
   const months = rows.map((row) => row.month).filter((month): month is number => month !== null)
   return months.length > 0 ? Math.max(...months) : null
@@ -168,12 +168,12 @@ function summarize(region: string, rows: PerformanceRow[]): RegionSummary {
   )
 }
 
-/** 20261125 추가: 지역 구분 없이 수요처명 중복 제외 개수 (실적 요약 설명용) */
+// 20261125 추가: 지역 구분 없이 수요처명 중복 제외 개수 (실적 요약 설명용)
 export function countUniqueDemands(rows: PerformanceRow[]): number {
   return new Set(rows.map((row) => row.demand).filter(Boolean)).size
 }
 
-/** 지역별 요약 + 총 합계 (총 합계 수요처는 지역별 수요처 합) */
+// 지역별 요약 + 총 합계 (총 합계 수요처는 지역별 수요처 합)
 export function summarizeByRegion(
   rows: PerformanceRow[],
   regions: string[],

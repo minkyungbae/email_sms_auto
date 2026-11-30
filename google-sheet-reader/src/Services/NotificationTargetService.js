@@ -1,9 +1,8 @@
-
 /**
  * @file NotificationTargetService.js
  * @author 배민경
  * @created 2026-10-06
- * @updated 2026-11-12
+ * @updated 2026-11-30
  * @description
  * 사업별 그룹화된 교육 데이터를 기반으로 실제 알림 발송 대상 생성
  *
@@ -12,10 +11,16 @@
  * - GW: 이메일 및 SMS 발송 가능 여부 판별
  * - DS: 교육 일정 단위의 SMS 발송 대상 생성
  * - DS: 담당교사 / 주강사 / 보조강사 역할별 수신자 정보 유지
+ *
+ * @history
+ * 20261130 리팩터링: 전화번호·비교용 문자열 정규화 → Utils/TextUtil 공통 함수 사용
  */
 
+const { normalizePhone, removeSpaces } = require("../Utils/TextUtil.js");
+
+
 // =============================================================
-// 메인: 사업별 발송 대상 생성
+// 1. 메인: 사업별 발송 대상 생성
 // =============================================================
 function createTargets(groups, businessType = "GW") {
 
@@ -39,7 +44,7 @@ function createTargets(groups, businessType = "GW") {
 
 
 // =============================================================
-// GW: 발송 대상 생성
+// 2. GW: 발송 대상 생성
 // =============================================================
 function createGwTarget(group) {
 
@@ -90,7 +95,7 @@ function createGwTarget(group) {
 
 
 // =============================================================
-// DS: 발송 대상 생성
+// 3. DS: 발송 대상 생성
 // =============================================================
 function createDsTarget(group) {
 
@@ -149,7 +154,7 @@ function createDsTarget(group) {
 
 
 // =============================================================
-// DS: 역할별 수신자 목록 생성
+// 4. DS: 역할별 수신자 목록 생성
 // 동일인이 여러 역할을 맡아도 역할별로 별도 등록
 // =============================================================
 function createDsRecipients(group) {
@@ -182,14 +187,14 @@ function createDsRecipients(group) {
 
 
 // =============================================================
-// DS: 역할별 수신자 추가
+// 5. DS: 역할별 수신자 추가
 // =============================================================
 function addDsRecipient(recipients, role, name, phone) {
 
-    const normalizedName = normalizeValue(name);
+    const normalizedName = removeSpaces(name);
     const normalizedPhone = normalizePhone(phone);
 
-    // 이름과 전화번호가 모두 있어야 수신자로 등록 20261112 수정
+    // 이름과 전화번호가 모두 있어야 수신자로 등록 (20261112 수정)
     if (!normalizedName || !normalizedPhone) {
         return;
     }
@@ -204,27 +209,7 @@ function addDsRecipient(recipients, role, name, phone) {
 
 
 // =============================================================
-// 값 정규화
-// =============================================================
-function normalizeValue(value) {
-
-    return String(value || "")
-        .trim()
-        .replace(/\s+/g, "");
-}
-
-
-// =============================================================
-// 전화번호 정규화
-// =============================================================
-function normalizePhone(phone) {
-
-    return String(phone || "").replace(/\D/g, "");
-}
-
-
-// =============================================================
-// GW: 연락처 매칭 확인
+// 6. GW: 연락처 매칭 확인
 // =============================================================
 function isMatched(group) {
 

@@ -2,10 +2,11 @@
  * @file MaterialsPage.tsx
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 교구재 화면 (시트: 7.센터_교구재)
  *
+ * @history
  * 20261126 수정: 표 → 지역별 보관함(팬트리) 형식으로 변경
  * - 지역(강릉 / 원주 / 춘천 ...)을 공간처럼 선택
  * - 선택한 지역 안에서 "센터 교구" / "센터 기자재" 선반으로 나눠 5열 칸에 품목 배치
@@ -13,11 +14,14 @@
  * - 칸에는 품목명과 사용 가능 / 확인 수량 표시, 고장·분실이 있으면 표시
  * - 칸을 누르면 품목 상세(시트 컬럼 전체) 창 표시
  * - 교구재명·인계장소·관리 내용 검색
+ *
+ * 20261130 리팩터링: ESC 키 처리 → useEscapeKey 공통 사용
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { OperationPage, OpsSearch, OpsStat, OpsStatGrid, OpsTabs, OpsToolbar } from '../Components/OperationUI'
+import { useEscapeKey } from '../Hooks/useEscapeKey'
 import { useOperationData } from '../Hooks/useOperationData'
 import type { SheetRecord } from '../Types/operations'
 import {
@@ -36,7 +40,7 @@ import {
 const NO_REGION = '지역 미지정'
 const QUANTITY_HEADERS = ['확인수량', '고장수량', '분실수량', '대여수량', '사용가능수량']
 
-/** 보관함 칸 하나 (시트 한 행) */
+// 보관함 칸 하나 (시트 한 행)
 type MaterialItem = {
   key: string
   shelf: string // 센터 교구 보유 현황 / 센터 기자재 보유 현황
@@ -65,14 +69,7 @@ function displayValue(header: string, value: string): string {
 // 2. 품목 상세 창
 // =======================================
 function MaterialModal({ item, onClose }: { item: MaterialItem; onClose: () => void }) {
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  useEscapeKey(onClose) // ESC 키로 닫기 (20261130 수정: 공통 훅 사용)
 
   const quantityHeaders = item.headers.filter((header) => QUANTITY_HEADERS.includes(header))
   const infoHeaders = item.headers.filter((header) => !QUANTITY_HEADERS.includes(header) && header !== '교구재명')

@@ -2,7 +2,7 @@
  * @file educationRoutes.js
  * @author 배민경
  * @created 2026-11-18
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * GW·DS 교육 데이터 조회 API 라우터
  *
@@ -15,10 +15,15 @@
  * 20261126 추가: 서버 캐시 적용 (DataQueryService)
  * - ?refresh=1 이면 캐시를 무시하고 시트를 다시 조회
  * - 응답에 meta.fetchedAt(데이터 조회 시각), meta.cached(캐시 사용 여부) 추가
+ *
+ * @history
+ * 20261130 리팩터링: createResponse / 새로고침 판별 → Utils/RouteHelper 공통 함수 사용
  */
 
 const express = require("express");
 const router = express.Router();
+
+const { createResponse, isRefreshRequest } = require("../src/Utils/RouteHelper.js"); // 20261130 추가: 공통 응답·새로고침 판별
 
 // 20261126 수정: SheetService 직접 호출 → 캐시 적용 조회 서비스 사용
 const {
@@ -56,23 +61,7 @@ function isValidIsoDate(value) {
 
 
 // =============================================================
-// 3. 공통 API 응답 생성
-// =============================================================
-function createResponse(
-    success,
-    data = null,
-    message = null
-) {
-    return {
-        success,
-        data,
-        message,
-    };
-}
-
-
-// =============================================================
-// 4. 교육 데이터 조회 API
+// 3. 교육 데이터 조회 API
 //
 // GET /api/education/:businessType
 //
@@ -95,11 +84,11 @@ router.get("/:businessType", async (req, res) => {
     } = req.query;
 
     // 20261126 추가: 새로고침 요청 여부 (캐시 무시)
-    const refresh = ["1", "true"].includes(String(req.query.refresh ?? ""));
+    const refresh = isRefreshRequest(req.query);
 
 
     // ---------------------------------------------------------
-    // 4-1. 사업 유형 검증
+    // 3-1. 사업 유형 검증
     // ---------------------------------------------------------
     if (!BUSINESS_TYPES.includes(businessType)) {
 
@@ -113,7 +102,7 @@ router.get("/:businessType", async (req, res) => {
     }
 
     // ---------------------------------------------------------
-    // 4-2. 조회 유형 검증
+    // 3-2. 조회 유형 검증
     // ---------------------------------------------------------
     const hasDate = date !== undefined;
     const hasStartDate = startDate !== undefined;
@@ -136,9 +125,9 @@ router.get("/:businessType", async (req, res) => {
         let data = [];
         let meta = null; // 20261126 추가: { fetchedAt, cached }
 
-        // =====================================================
-        // 5. 특정 날짜 조회
-        // =====================================================
+        // -----------------------------------------------------
+        // 3-3. 특정 날짜 조회
+        // -----------------------------------------------------
         if (hasDate) {
 
             if (!isValidIsoDate(date)) {
@@ -166,9 +155,9 @@ router.get("/:businessType", async (req, res) => {
         }
 
 
-        // =====================================================
-        // 6. 날짜 범위 조회
-        // =====================================================
+        // -----------------------------------------------------
+        // 3-4. 날짜 범위 조회
+        // -----------------------------------------------------
         else if (hasStartDate || hasEndDate) {
 
             if (!isValidIsoDate(startDate) || !isValidIsoDate(endDate)) {
@@ -207,9 +196,9 @@ router.get("/:businessType", async (req, res) => {
         }
 
 
-        // =====================================================
-        // 7. 조회 조건 누락
-        // =====================================================
+        // -----------------------------------------------------
+        // 3-5. 조회 조건 누락
+        // -----------------------------------------------------
         else {
             return res.status(400).json(
                 createResponse(
@@ -221,9 +210,9 @@ router.get("/:businessType", async (req, res) => {
         }
 
 
-        // =====================================================
-        // 8. 조회 성공 응답
-        // =====================================================
+        // -----------------------------------------------------
+        // 3-6. 조회 성공 응답
+        // -----------------------------------------------------
         console.log(`[educationRoutes.js] API: ${businessType} 조회 완료: ${data.length}건${meta?.cached ? " (캐시)" : ""}`);
 
         return res.status(200).json({
@@ -236,9 +225,9 @@ router.get("/:businessType", async (req, res) => {
         });
     } catch (error) {
 
-        // =====================================================
-        // 9. 조회 실패 처리
-        // =====================================================
+        // -----------------------------------------------------
+        // 3-7. 조회 실패 처리
+        // -----------------------------------------------------
         console.error("");
         console.error("========================================");
         console.error(`[educationRoutes.js] API: ${businessType} 교육 데이터 조회 실패`);

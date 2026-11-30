@@ -2,22 +2,24 @@
  * @file LogService.ts
  * @author 배민경
  * @created 2026-11-19
- * @updated 2026-11-26
- * @description 문자 및 이메일 발송 로그 조회
+ * @updated 2026-11-30
+ * @description
+ * 문자 및 이메일 발송 로그 조회
  *
  * 주요 기능:
  * - 전체 발송 로그 조회
  * - 발송 로그 항목의 객체 구조 검증
  * - 누락된 필드를 빈 문자열로 정규화
  * - 각 필드의 데이터 형식 검증
- * 
+ *
  * 20261120 수정: 공통 ApiClient 활용 및 필드값 정규화 보완
  * 20261124 추가: 수동 발송 확인 상태 Update 기능
  * 20261126 추가: 서버 캐시 대응 (refresh=true 이면 캐시 무시, 서버 조회 시각 함께 반환)
+ * 20261130 리팩터링: isRecord → ApiClient 공통 함수 사용
  */
 
 import { API_CONFIG, createLogApiUrl } from '../Configs/api'
-import { requestApiData, requestApiDataWithMeta } from './ApiClient'
+import { isRecord, requestApiData, requestApiDataWithMeta } from './ApiClient'
 
 // =======================================
 // 1. 발송 로그 한 건의 데이터 타입
@@ -101,15 +103,7 @@ const LOG_FIELDS: (keyof LogRecord)[] = [
 
 
 // =======================================
-// 4. 전달받은 값이 일반 객체인지 확인
-// =======================================
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-
-// =======================================
-// 5. 로그 필드의 값을 문자열로 변환하고 예상하지 못한 자료형은 차단
+// 4. 로그 필드의 값을 문자열로 변환하고 예상하지 못한 자료형은 차단
 // =======================================
 function normalizeLogField(value: unknown, field: keyof LogRecord): string {
   if (value === null || value === undefined) return ''
@@ -127,7 +121,7 @@ function normalizeLogField(value: unknown, field: keyof LogRecord): string {
 
 
 // =======================================
-// 6. 로그 항목의 누락값과 필드 자료형 정규화
+// 5. 로그 항목의 누락값과 필드 자료형 정규화
 // =======================================
 function normalizeLogRecord(value: unknown): LogRecord {
   if (!isRecord(value)) {
@@ -143,7 +137,7 @@ function normalizeLogRecord(value: unknown): LogRecord {
 
 
 // =======================================
-// 7. 전체 발송 로그 조회
+// 6. 전체 발송 로그 조회
 // =======================================
 // 20261126 수정: refresh 옵션 추가, 서버 조회 시각(fetchedAt) 함께 반환
 export type LogQueryResult = {
@@ -174,7 +168,7 @@ export async function getLogs(
 
 
 // =======================================
-// 8. 수동 발송 확인 상태 수정
+// 7. 수동 발송 확인 상태 수정
 // PATCH /api/logs/:id/manual-confirmation
 // 20261124 추가
 // =======================================

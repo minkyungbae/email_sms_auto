@@ -13,6 +13,7 @@
  * - 일정 클릭 시 교육 상세 정보 조회
  * - 하루 일정이 많을 때 "더보기"로 해당 일자 전체 목록 조회
  *
+ * @history
  * 20261126 수정:
  * - 워크스페이스(GW / DS)별 화면 분리: 전달받은 사업 데이터만 조회
  * - 사업 구분 필터 삭제
@@ -22,13 +23,28 @@
  * - GW 일정 묶음 표시: 근무 날짜·지역·수요처명·반명·근무시간·근무유형이 모두 같은 행은
  *   강사가 달라도 일정 1건으로 묶고, 상세 화면에서 배정 강사 목록으로 표시
  * - 달력 / 일자별 목록 / 월간 요약의 건수는 묶인 일정 기준
+ *
+ * 20261130 리팩터링: 달력 날짜 계산 → Utils/calendar, 교육 데이터 값 읽기 → Utils/educationRecord, ESC 키 처리 → useEscapeKey 공통 사용
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { Icon } from '../Components/DashboardUI'
+import { useEscapeKey } from '../Hooks/useEscapeKey'
 import { getEducationByDateRangeWithMeta } from '../Services/EducationService'
 import { formatFetchedTime, formatIsoDate, normalizeDateValue } from '../Utils/date'
+import {
+  WEEKDAYS,
+  formatKoreanDate,
+  getCalendarDays,
+  getCurrentYearMonth,
+  getMonthRange,
+  getStartMinutes,
+  shiftMonth,
+  toMonthValue,
+  type YearMonth,
+} from '../Utils/calendar' // 20261130 추가: 달력 날짜 계산 공통 함수
+import { getRecordValue, toText } from '../Utils/educationRecord' // 20261130 추가: 교육 데이터 값 읽기 공통 함수
 import type {
   BusinessType,
   EducationRecord,
@@ -39,7 +55,6 @@ import type {
 // 1. 화면 설정 및 타입
 // =======================================
 const MAX_VISIBLE_EVENTS = 3 // 달력 칸에 표시할 최대 일정 수
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 // 20261126 추가: 사업별 화면 표시 이름
 const BUSINESS_LABELS: Record<BusinessType, string> = {
@@ -47,12 +62,7 @@ const BUSINESS_LABELS: Record<BusinessType, string> = {
   DS: 'DS · 디지털새싹',
 }
 
-type YearMonth = {
-  year: number
-  month: number // 0 ~ 11
-}
-
-/** 달력에 표시하는 교육 일정 한 건 */
+// 달력에 표시하는 교육 일정 한 건
 type CalendarEvent = {
   key: string
   date: string // YYYY-MM-DD
@@ -64,7 +74,7 @@ type CalendarEvent = {
   records: EducationRecord[] // 20261130 추가: 같은 일정으로 묶인 전체 행 (강사별 행)
 }
 
-/** 월별 조회 결과 */
+// 월별 조회 결과
 type MonthData = {
   requestKey: string
   events: CalendarEvent[]
@@ -72,86 +82,14 @@ type MonthData = {
   loadedAt: string
 }
 
-/** 상세 모달 상태: 일정 상세 또는 일자별 목록 */
+// 상세 모달 상태: 일정 상세 또는 일자별 목록
 type ModalState =
   | { type: 'event'; event: CalendarEvent; fromDate: string | null }
   | { type: 'day'; date: string }
 
 // =======================================
-// 2. 날짜 계산 함수
+// 2. 교육 데이터 → 달력 일정 변환
 // =======================================
-function getCurrentYearMonth(): YearMonth {
-  const today = new Date()
-  return { year: today.getFullYear(), month: today.getMonth() }
-}
-
-function shiftMonth({ year, month }: YearMonth, offset: number): YearMonth {
-  const date = new Date(year, month + offset, 1)
-  return { year: date.getFullYear(), month: date.getMonth() }
-}
-
-function toMonthValue({ year, month }: YearMonth): string {
-  return `${year}-${String(month + 1).padStart(2, '0')}`
-}
-
-function getMonthRange({ year, month }: YearMonth) {
-  return {
-    startDate: formatIsoDate(new Date(year, month, 1)),
-    endDate: formatIsoDate(new Date(year, month + 1, 0)),
-  }
-}
-
-/** 일요일 시작 기준 달력 칸(주 단위) 생성 */
-function getCalendarDays({ year, month }: YearMonth): {
-  date: string
-  day: number
-  isCurrentMonth: boolean
-  weekday: number
-}[] {
-  const firstDay = new Date(year, month, 1)
-  const lastDay = new Date(year, month + 1, 0)
-
-  const start = new Date(firstDay)
-  start.setDate(start.getDate() - firstDay.getDay())
-
-  const end = new Date(lastDay)
-  end.setDate(end.getDate() + (6 - lastDay.getDay()))
-
-  const days = []
-  const cursor = new Date(start)
-
-  while (cursor <= end) {
-    days.push({
-      date: formatIsoDate(cursor),
-      day: cursor.getDate(),
-      isCurrentMonth: cursor.getMonth() === month,
-      weekday: cursor.getDay(),
-    })
-    cursor.setDate(cursor.getDate() + 1)
-  }
-
-  return days
-}
-
-function formatKoreanDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-').map(Number)
-  const weekday = WEEKDAYS[new Date(year, month - 1, day).getDay()]
-
-  return `${year}년 ${month}월 ${day}일 (${weekday})`
-}
-
-// =======================================
-// 3. 교육 데이터 → 달력 일정 변환
-// =======================================
-function getValue(record: EducationRecord, key: string): EducationValue | undefined {
-  return (record as Record<string, EducationValue | undefined>)[key]
-}
-
-function toText(value: EducationValue | undefined): string {
-  if (value === null || value === undefined) return ''
-  return String(value).trim()
-}
-
 function displayValue(value: EducationValue | undefined): string {
   return toText(value) || '-'
 }
@@ -166,8 +104,8 @@ function toCalendarEvent(record: EducationRecord, index: number): CalendarEvent 
   if (!date) return null
 
   if (isDsRecord(record)) {
-    const school = toText(getValue(record, '학교명'))
-    const course = toText(getValue(record, '과정명'))
+    const school = toText(getRecordValue(record, '학교명'))
+    const course = toText(getRecordValue(record, '과정명'))
 
     return {
       key: `DS-${date}-${index}`,
@@ -175,14 +113,14 @@ function toCalendarEvent(record: EducationRecord, index: number): CalendarEvent 
       business: 'DS',
       title: school || course || 'DS 교육',
       subtitle: course,
-      time: toText(getValue(record, '시간')),
+      time: toText(getRecordValue(record, '시간')),
       record,
       records: [record], // 20261130 추가: DS는 묶지 않음 (행 1개 = 일정 1건)
     }
   }
 
-  const instructor = toText(getValue(record, '강사이름'))
-  const place = toText(getValue(record, '내용(수요처명)'))
+  const instructor = toText(getRecordValue(record, '강사이름'))
+  const place = toText(getRecordValue(record, '내용(수요처명)'))
 
   return {
     key: `GW-${date}-${index}`,
@@ -190,7 +128,7 @@ function toCalendarEvent(record: EducationRecord, index: number): CalendarEvent 
     business: 'GW',
     title: place || instructor || 'GW 교육',
     subtitle: instructor,
-    time: toText(getValue(record, '근무시간')),
+    time: toText(getRecordValue(record, '근무시간')),
     record,
     records: [record], // 20261130 추가: groupCalendarEvents 에서 같은 일정끼리 합침
   }
@@ -202,7 +140,7 @@ function toCalendarEvent(record: EducationRecord, index: number): CalendarEvent 
 // ---------------------------------------
 const GW_GROUP_KEYS = ['지역', '내용(수요처명)', '반명', '근무시간', '근무유형'] // + 근무 날짜
 
-/** 비교용 값: 앞뒤 공백 제거, 연속 공백 1칸으로 통일 */
+// 비교용 값: 앞뒤 공백 제거, 연속 공백 1칸으로 통일
 function toGroupText(value: EducationValue | undefined): string {
   return toText(value).replace(/\s+/g, ' ')
 }
@@ -210,17 +148,17 @@ function toGroupText(value: EducationValue | undefined): string {
 function getGroupKey(event: CalendarEvent): string {
   if (event.business !== 'GW') return event.key // DS는 묶지 않음
 
-  return ['GW', event.date, ...GW_GROUP_KEYS.map((key) => toGroupText(getValue(event.record, key)))]
+  return ['GW', event.date, ...GW_GROUP_KEYS.map((key) => toGroupText(getRecordValue(event.record, key)))]
     .join('\u0001')
 }
 
-/** 묶인 일정의 보조 문구: 반명 · 강사 이름(1명) 또는 강사 N명 */
+// 묶인 일정의 보조 문구: 반명 · 강사 이름(1명) 또는 강사 N명
 function getGroupSubtitle(records: EducationRecord[]): string {
-  const className = toText(getValue(records[0], '반명'))
+  const className = toText(getRecordValue(records[0], '반명'))
   const instructorText =
     records.length > 1
       ? `강사 ${records.length}명`
-      : toText(getValue(records[0], '강사이름'))
+      : toText(getRecordValue(records[0], '강사이름'))
 
   return [className, instructorText].filter(Boolean).join(' · ')
 }
@@ -244,16 +182,7 @@ function groupCalendarEvents(events: CalendarEvent[]): CalendarEvent[] {
   )
 }
 
-/** 시간 문자열의 시작 시각을 분 단위로 변환 (예: "9:00~10:40" → 540, 시간 없음 → 맨 뒤) */
-function getStartMinutes(time: string): number {
-  const match = time.match(/(\d{1,2})\s*[:시]\s*(\d{2})?/)
-
-  if (!match) return Number.MAX_SAFE_INTEGER
-
-  return Number(match[1]) * 60 + Number(match[2] ?? 0)
-}
-
-/** 같은 날짜 안에서 시작 시각 → 사업 → 제목 순 정렬 */
+// 같은 날짜 안에서 시작 시각 → 사업 → 제목 순 정렬
 function compareEvents(first: CalendarEvent, second: CalendarEvent): number {
   return (
     getStartMinutes(first.time) - getStartMinutes(second.time) ||
@@ -263,7 +192,7 @@ function compareEvents(first: CalendarEvent, second: CalendarEvent): number {
 }
 
 // =======================================
-// 4. 사업별 상세 항목
+// 3. 사업별 상세 항목
 // =======================================
 // 20261130 수정: GW 상세 항목을 일정 공통 항목 / 강사별 항목으로 분리
 const GW_DETAIL_FIELDS: { label: string; key: string }[] = [
@@ -306,16 +235,16 @@ const DS_DETAIL_FIELDS: { label: string; key: string }[] = [
 
 function getDetailValue(record: EducationRecord, key: string): string {
   if (key === '__일차차시') {
-    const parts = [toText(getValue(record, '수업일차')), toText(getValue(record, '수업차시'))]
+    const parts = [toText(getRecordValue(record, '수업일차')), toText(getRecordValue(record, '수업차시'))]
       .filter(Boolean)
     return parts.join(' / ') || '-'
   }
 
-  return displayValue(getValue(record, key))
+  return displayValue(getRecordValue(record, key))
 }
 
 // =======================================
-// 5. 교육 일정 상세 / 일자별 목록 모달
+// 4. 교육 일정 상세 / 일자별 목록 모달
 // =======================================
 function CalendarModal({
   state,
@@ -330,15 +259,7 @@ function CalendarModal({
   onBack: (date: string) => void
   onClose: () => void
 }) {
-  // ESC 키로 닫기
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  useEscapeKey(onClose) // ESC 키로 닫기 (20261130 수정: 공통 훅 사용)
 
   const isEvent = state.type === 'event'
   const dayDate = isEvent ? state.event.date : state.date
@@ -494,12 +415,12 @@ function CalendarModal({
 }
 
 // =======================================
-// 6. 월별 캘린더 페이지
+// 5. 월별 캘린더 페이지
 // =======================================
 // 20261126 수정: 워크스페이스 사업 구분을 전달받아 해당 사업 일정만 표시
 function MonthlyCalendarPage({ businessType }: { businessType: BusinessType }) {
   // ---------------------------------------
-  // 6-1. 조회 조건 상태
+  // 5-1. 조회 조건 상태
   // ---------------------------------------
   const [yearMonth, setYearMonth] = useState<YearMonth>(getCurrentYearMonth)
   const [reloadToken, setReloadToken] = useState(0)
@@ -509,7 +430,7 @@ function MonthlyCalendarPage({ businessType }: { businessType: BusinessType }) {
   const forceRefreshRef = useRef(false)
 
   // ---------------------------------------
-  // 6-2. 조회 결과 및 모달 상태
+  // 5-2. 조회 결과 및 모달 상태
   // ---------------------------------------
   const [monthData, setMonthData] = useState<MonthData | null>(null)
   const [modalState, setModalState] = useState<ModalState | null>(null)
@@ -518,7 +439,7 @@ function MonthlyCalendarPage({ businessType }: { businessType: BusinessType }) {
   const isLoading = monthData?.requestKey !== requestKey
 
   // ---------------------------------------
-  // 6-3. 선택한 월의 교육 데이터 조회
+  // 5-3. 선택한 월의 교육 데이터 조회
   // 20261126 수정: 워크스페이스 사업 데이터만 조회
   // ---------------------------------------
   useEffect(() => {
@@ -570,7 +491,7 @@ function MonthlyCalendarPage({ businessType }: { businessType: BusinessType }) {
   }, [yearMonth, reloadToken, businessType])
 
   // ---------------------------------------
-  // 6-4. 화면 표시 데이터 계산
+  // 5-4. 화면 표시 데이터 계산
   // ---------------------------------------
   const visibleEvents = useMemo(() => {
     if (isLoading || !monthData) return []
@@ -605,7 +526,7 @@ function MonthlyCalendarPage({ businessType }: { businessType: BusinessType }) {
   const isCurrentMonth = toMonthValue(yearMonth) === toMonthValue(getCurrentYearMonth())
 
   // ---------------------------------------
-  // 6-5. 이벤트 처리
+  // 5-5. 이벤트 처리
   // ---------------------------------------
   const moveMonth = (offset: number) => {
     setYearMonth((current) => shiftMonth(current, offset))
@@ -621,7 +542,7 @@ function MonthlyCalendarPage({ businessType }: { businessType: BusinessType }) {
   }
 
   // =======================================
-  // 7. 화면 렌더링
+  // 6. 화면 렌더링
   // =======================================
   return (
     <div className="page-content monthly-calendar-page">

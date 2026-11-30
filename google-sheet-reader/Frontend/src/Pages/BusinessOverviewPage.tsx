@@ -2,10 +2,11 @@
  * @file BusinessOverviewPage.tsx
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-27
+ * @updated 2026-11-30
  * @description
  * GW(강원SW미래채움) 홈 화면 (사이트 첫 화면)
  *
+ * @history
  * 20261126 추가: Dashboard.tsx의 사업 소개 영역을 분리하고 GW 전용 지표로 구성
  *               (DS 데이터 제외, DS 워크스페이스에는 홈 화면 없음)
  * 20261127 수정: "사업 소개" → "홈"으로 변경, 첫 화면 구성 개편
@@ -14,6 +15,8 @@
  * - 3. 할 수 있는 일: 성과 확인 / 운영 관리 / 안내 발송 (사이드바 메뉴와 같은 묶음, 누르면 해당 화면으로 이동)
  * - 4. 데이터 흐름: Google Sheets → 웹 조회·관리 → 문자·이메일 발송·로그
  * - 서버 캐시 사용, 새로고침 버튼은 캐시 무시 후 시트 재조회
+ *
+ * 20261130 리팩터링: 교육 데이터 값 읽기 → Utils/educationRecord 공통 함수 사용
  */
 
 // =======================================
@@ -24,7 +27,8 @@ import { useEffect, useMemo } from 'react'
 import { Icon } from '../Components/DashboardUI'
 import type { IconName } from '../Components/DashboardUI'
 import { useDashboardData } from '../Hooks/useDashboardData'
-import type { EducationRecord, EducationValue } from '../Types/education'
+import type { EducationRecord } from '../Types/education'
+import { getRecordValue, toText } from '../Utils/educationRecord' // 20261130 추가: 교육 데이터 값 읽기 공통 함수
 
 // 바로가기로 이동할 수 있는 화면 (20261127 수정: 운영 데이터·MBO 추가)
 export type OverviewTargetView =
@@ -57,22 +61,13 @@ type ServiceGroup = {
 // =======================================
 // 2. 지표 계산 함수
 // =======================================
-function toText(value: EducationValue | undefined): string {
-  if (value === null || value === undefined) return ''
-  return String(value).trim()
-}
-
-function getField(record: EducationRecord, key: string): EducationValue | undefined {
-  return (record as Record<string, EducationValue | undefined>)[key]
-}
-
-/** 지정한 필드들의 고유값 개수 (빈 값 제외) */
+// 지정한 필드들의 고유값 개수 (빈 값 제외)
 function countUnique(records: EducationRecord[], keys: string[]): number {
   const values = new Set<string>()
 
   records.forEach((record) => {
     keys.forEach((key) => {
-      const value = toText(getField(record, key))
+      const value = toText(getRecordValue(record, key))
       if (value) values.add(value)
     })
   })

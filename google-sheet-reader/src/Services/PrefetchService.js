@@ -2,11 +2,9 @@
  * @file PrefetchService.js
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 자주 조회하는 데이터를 주기적으로 미리 불러와 서버 캐시에 저장
- *
- * 20261126 추가: 데이터 로드 속도 개선
  *
  * 미리 불러오는 데이터 (한국 시간 기준):
  * - GW / DS 이번 달 교육 일정 (월별 캘린더 첫 화면)
@@ -16,9 +14,17 @@
  *
  * 실행 주기: CacheConfig.PREFETCH_INTERVAL_MINUTES
  * 실행 시간대: CacheConfig.PREFETCH_HOURS (업무 시간 외 실행 안 함)
+ *
+ * @history
+ * 20261126 추가: 데이터 로드 속도 개선
+ * 20261130 리팩터링: 한국 날짜 계산 → Utils/DateUtil 공통 함수 사용
  */
 
 const CACHE_CONFIG = require("../Configs/CacheConfig.js");
+const {
+    getKoreaDateParts,
+    formatUtcIsoDate,
+} = require("../Utils/DateUtil.js"); // 20261130 추가: 한국 날짜 계산 공통 함수
 const {
     getEducationRange,
     getLogRecords,
@@ -34,52 +40,21 @@ let isRunning = false;
 
 
 // =============================================================
-// 1. 한국 시간 기준 날짜 계산
-// =============================================================
-function getKoreaToday() {
-
-    const parts = new Intl.DateTimeFormat("en-US", {
-        timeZone: "Asia/Seoul",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        hourCycle: "h23",
-    }).formatToParts(new Date());
-
-    const value = {};
-
-    parts.forEach((part) => {
-        if (part.type !== "literal") value[part.type] = Number(part.value);
-    });
-
-    return value; // { year, month(1~12), day, hour }
-}
-
-function formatDate(year, monthIndex, day) {
-
-    const date = new Date(Date.UTC(year, monthIndex, day));
-
-    return date.toISOString().slice(0, 10);
-}
-
-
-// =============================================================
-// 2. 미리 불러올 조회 목록
+// 1. 미리 불러올 조회 목록
 // 화면에서 요청하는 날짜 범위와 같아야 캐시가 사용됨
 // - 월별 캘린더: 해당 월 1일 ~ 말일
 // - 사업 소개: 오늘 포함 최근 30일 (오늘 - 29일 ~ 오늘)
 // =============================================================
 function getPrefetchTasks() {
 
-    const today = getKoreaToday();
+    const today = getKoreaDateParts();
     const monthIndex = today.month - 1;
 
-    const monthStart = formatDate(today.year, monthIndex, 1);
-    const monthEnd = formatDate(today.year, monthIndex + 1, 0);
+    const monthStart = formatUtcIsoDate(today.year, monthIndex, 1);
+    const monthEnd = formatUtcIsoDate(today.year, monthIndex + 1, 0);
 
-    const recentStart = formatDate(today.year, monthIndex, today.day - 29);
-    const recentEnd = formatDate(today.year, monthIndex, today.day);
+    const recentStart = formatUtcIsoDate(today.year, monthIndex, today.day - 29);
+    const recentEnd = formatUtcIsoDate(today.year, monthIndex, today.day);
 
     return [
         {
@@ -107,7 +82,7 @@ function getPrefetchTasks() {
 
 
 // =============================================================
-// 3. 미리 불러오기 실행
+// 2. 미리 불러오기 실행
 // 한 항목이 실패해도 나머지는 계속 실행
 // =============================================================
 async function runPrefetch({ force = false } = {}) {
@@ -117,7 +92,7 @@ async function runPrefetch({ force = false } = {}) {
         return;
     }
 
-    const { hour } = getKoreaToday();
+    const { hour } = getKoreaDateParts();
     const { START, END } = CACHE_CONFIG.PREFETCH_HOURS;
 
     if (!force && (hour < START || hour >= END)) {
@@ -153,7 +128,7 @@ async function runPrefetch({ force = false } = {}) {
 
 
 // =============================================================
-// 4. 주기 실행 시작
+// 3. 주기 실행 시작
 // =============================================================
 function startPrefetch() {
 

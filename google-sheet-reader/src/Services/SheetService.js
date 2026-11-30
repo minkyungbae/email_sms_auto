@@ -2,10 +2,9 @@
  * @file SheetService.js
  * @author 배민경
  * @created 2026-10-06
- * @updated 2026-11-18
+ * @updated 2026-11-30
  * @description
- * Google Apps Script API를 연동하여 특정 날짜의 Google Sheet 데이터를 조회하고
- * 객체 배열 구조로 매핑
+ * Google Apps Script API를 연동하여 특정 날짜의 Google Sheet 데이터를 조회하고 객체 배열 구조로 매핑
  *
  * 주요 기능:
  * - 사업별 Apps Script URL 선택
@@ -13,7 +12,8 @@
  * - 요청 타임아웃 및 네트워크 오류 처리
  * - API 응답 상태 및 JSON 포맷 검증
  * - DataMapper를 통한 객체 배열 변환
- * 
+ *
+ * @history
  * 20261117 수정: 불필요한 로그 삭제 작업함
  * 20261118 추가: 날짜 범위 조회 기능
  */
@@ -23,13 +23,13 @@ const DataMapper = require("../Utils/DataMapper.js");
 
 
 // =============================================================
-// 설정
+// 1. 설정
 // =============================================================
 const REQUEST_TIMEOUT_MS = 600000;  // 10분 (600초)
 
 
 // =============================================================
-// 1. 네트워크 오류 원인 확인
+// 2. 네트워크 오류 원인 확인
 // =============================================================
 function getRootCause(error) {
 
@@ -48,7 +48,7 @@ function getRootCause(error) {
 
 
 // =============================================================
-// 2. 사업 유형 정리
+// 3. 사업 유형 정리
 // =============================================================
 function normalizeBusinessType(businessType) {
 
@@ -57,7 +57,7 @@ function normalizeBusinessType(businessType) {
 
 
 // =============================================================
-// 3. 조회 날짜 검증
+// 4. 조회 날짜 검증
 // =============================================================
 function validateDate(date) {
 
@@ -72,7 +72,7 @@ function validateDate(date) {
 
 
 // =============================================================
-// 3-1. 날짜 범위 검증
+// 4-1. 날짜 범위 검증
 // 20261118 추가
 // =============================================================
 function validateDateRange(startDate, endDate) {
@@ -107,7 +107,7 @@ function validateDateRange(startDate, endDate) {
 
 
 // =============================================================
-// 4. Apps Script URL 생성 및 검증
+// 5. Apps Script URL 생성 및 검증
 // =============================================================
 function createRequestUrl(type, queryParams = {}) { // 20261118 수정: targetDate) -> queryParams = {}
 
@@ -127,7 +127,7 @@ function createRequestUrl(type, queryParams = {}) { // 20261118 수정: targetDa
             throw new Error("지원하지 않는 URL 프로토콜입니다.");
         }
 
-        // 조회 파라미터 추가 // 20261118 수정
+        // 조회 파라미터 추가 (20261118 수정)
         Object.entries(queryParams).forEach(([key, value]) => {
 
             if (
@@ -149,7 +149,7 @@ function createRequestUrl(type, queryParams = {}) { // 20261118 수정: targetDa
 
 
 // =============================================================
-// 5. Apps Script API 요청
+// 6. Apps Script API 요청
 // =============================================================
 async function requestAppsScript(url, type) {
 
@@ -193,7 +193,7 @@ async function requestAppsScript(url, type) {
 
 
 // =============================================================
-// 6. 네트워크 오류 처리
+// 7. 네트워크 오류 처리
 // =============================================================
 function handleNetworkError(error, url, type) {
 
@@ -233,7 +233,7 @@ function handleNetworkError(error, url, type) {
 
 
 // =============================================================
-// 7. API 응답 본문 조회
+// 8. API 응답 본문 조회
 // =============================================================
 async function readResponseText(response, type) {
 
@@ -251,7 +251,7 @@ async function readResponseText(response, type) {
 
 
 // =============================================================
-// 8. HTTP 응답 상태 확인
+// 9. HTTP 응답 상태 확인
 // =============================================================
 function validateHttpResponse(response, responseText) {
 
@@ -266,7 +266,7 @@ function validateHttpResponse(response, responseText) {
 
 
 // =============================================================
-// 9. JSON 응답 파싱
+// 10. JSON 응답 파싱
 // =============================================================
 function parseJsonResponse(responseText) {
 
@@ -284,7 +284,7 @@ function parseJsonResponse(responseText) {
 
 
 // =============================================================
-// 10. API 응답 데이터 검증
+// 11. API 응답 데이터 검증
 // =============================================================
 function validateApiResult(result) {
 
@@ -311,7 +311,7 @@ function validateApiResult(result) {
 
 
 // =============================================================
-// 11. 응답 처리
+// 12. 응답 처리
 // =============================================================
 async function processResponse(response, type) {
 
@@ -335,7 +335,7 @@ async function processResponse(response, type) {
 
 
 // =============================================================
-// 11-1. 기간 조회 결과 매핑
+// 12-1. 기간 조회 결과 매핑
 // 20261118 추가
 // =============================================================
 function mapRangeRows(rows, type) {
@@ -372,7 +372,7 @@ function mapRangeRows(rows, type) {
 
 
 // =============================================================
-// 12. 특정 날짜의 Google Sheet 데이터 조회
+// 13. 특정 날짜의 Google Sheet 데이터 조회
 // businessType: GW, DS
 // 기존 코드와의 호환을 위해 기본값은 GW
 // =============================================================
@@ -381,71 +381,16 @@ async function getRowsByDate(
     businessType = "GW"
 ) {
     // ---------------------------------------------------------
-    // 12-1. 사업 유형 및 날짜 정리
+    // 13-1. 사업 유형 및 날짜 정리
     // ---------------------------------------------------------
     const type = normalizeBusinessType(businessType);
     const targetDate = validateDate(date);
 
 
     // ---------------------------------------------------------
-    // 12-2. Apps Script URL 생성
-    // ---------------------------------------------------------
-    const url = createRequestUrl(type, { date: targetDate, }); // 20261118 수정: 전체 날짜 조회
-
-
-    // ---------------------------------------------------------
-    // 12-3. Apps Script API 요청
-    // ---------------------------------------------------------
-    const response = await requestAppsScript(url, type);
-
-
-    // ---------------------------------------------------------
-    // 12-4. 응답 처리 및 데이터 검증
-    // ---------------------------------------------------------
-    const rows = await processResponse(response, type);
-
-
-    // ---------------------------------------------------------
-    // 12-5. 조회 결과 출력
-    // ---------------------------------------------------------
-    console.log("");
-    console.log(`[SheetService] ${type} 조회 결과: ${rows.length}건`);
-
-
-    // ---------------------------------------------------------
-    // 12-6. DataMapper를 이용한 객체 변환
-    // ---------------------------------------------------------
-    return DataMapper.rowToObjects(
-        rows,
-        targetDate,
-        type
-    );
-}
-
-// =============================================================
-// 13. 날짜 범위의 Google Sheet 데이터 조회
-// businessType: GW, DS
-// 20261118 추가
-// =============================================================
-async function getRowsByDateRange(
-    startDate,
-    endDate,
-    businessType = "GW"
-) {
-    // ---------------------------------------------------------
-    // 13-1. 사업 유형 및 날짜 범위 검증
-    // ---------------------------------------------------------
-    const type = normalizeBusinessType(businessType);
-    const dateRange = validateDateRange(startDate, endDate);
-
-
-    // ---------------------------------------------------------
     // 13-2. Apps Script URL 생성
     // ---------------------------------------------------------
-    const url = createRequestUrl(type, {
-        startDate: dateRange.startDate,
-        endDate: dateRange.endDate,
-    });
+    const url = createRequestUrl(type, { date: targetDate, }); // 20261118 수정: 전체 날짜 조회
 
 
     // ---------------------------------------------------------
@@ -464,6 +409,61 @@ async function getRowsByDateRange(
     // 13-5. 조회 결과 출력
     // ---------------------------------------------------------
     console.log("");
+    console.log(`[SheetService] ${type} 조회 결과: ${rows.length}건`);
+
+
+    // ---------------------------------------------------------
+    // 13-6. DataMapper를 이용한 객체 변환
+    // ---------------------------------------------------------
+    return DataMapper.rowToObjects(
+        rows,
+        targetDate,
+        type
+    );
+}
+
+// =============================================================
+// 14. 날짜 범위의 Google Sheet 데이터 조회
+// businessType: GW, DS
+// 20261118 추가
+// =============================================================
+async function getRowsByDateRange(
+    startDate,
+    endDate,
+    businessType = "GW"
+) {
+    // ---------------------------------------------------------
+    // 14-1. 사업 유형 및 날짜 범위 검증
+    // ---------------------------------------------------------
+    const type = normalizeBusinessType(businessType);
+    const dateRange = validateDateRange(startDate, endDate);
+
+
+    // ---------------------------------------------------------
+    // 14-2. Apps Script URL 생성
+    // ---------------------------------------------------------
+    const url = createRequestUrl(type, {
+        startDate: dateRange.startDate,
+        endDate: dateRange.endDate,
+    });
+
+
+    // ---------------------------------------------------------
+    // 14-3. Apps Script API 요청
+    // ---------------------------------------------------------
+    const response = await requestAppsScript(url, type);
+
+
+    // ---------------------------------------------------------
+    // 14-4. 응답 처리 및 데이터 검증
+    // ---------------------------------------------------------
+    const rows = await processResponse(response, type);
+
+
+    // ---------------------------------------------------------
+    // 14-5. 조회 결과 출력
+    // ---------------------------------------------------------
+    console.log("");
     console.log(
         `[SheetService] ${type} 기간 조회 결과: ` +
         `${dateRange.startDate} ~ ${dateRange.endDate}`
@@ -473,7 +473,7 @@ async function getRowsByDateRange(
 
 
     // ---------------------------------------------------------
-    // 13-6. 날짜별 데이터 매핑
+    // 14-6. 날짜별 데이터 매핑
     // ---------------------------------------------------------
     return mapRangeRows( rows, type);
 }

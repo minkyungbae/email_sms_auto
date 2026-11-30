@@ -2,10 +2,14 @@
  * @file MboPage.tsx
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-27
+ * @updated 2026-11-30
  * @description
  * MBO 화면 (시트: MBO, 최종목표지표 표(23행~) 기준 집계)
+ * 
+ * 달성률 = 진행실적 ÷ 정량목표 (초과 달성 그대로 표시)
+ * 평균 달성률 = 지표별 달성률을 100%로 상한 처리 후 평균 (시트 계산 방식과 동일)
  *
+ * @history
  * 20261127 수정: 화면 구성 변경 (도넛·게이지·가로 막대 → 요약 숫자 + 세로 막대)
  * 1. 상단 요약 숫자 한 줄: 정량지표 달성 / 평균 달성률 / 전체 수료학생 / 강사양성 교육인원
  * 2. 집중 관리 필요 지표: 달성률 100% 미만(빨강) 또는 진행현황이 "완료"가 아닌 지표(노랑)
@@ -21,8 +25,6 @@
  *   (진행실적을 바꾸면 진행율도 진행실적 ÷ 정량목표로 다시 기록)
  * - 시트의 행 지표 이름이 바뀐 경우 저장하지 않음 (새로고침 안내)
  *
- * 달성률 = 진행실적 ÷ 정량목표 (초과 달성 그대로 표시)
- * 평균 달성률 = 지표별 달성률을 100%로 상한 처리 후 평균 (시트 계산 방식과 동일)
  */
 
 import { Fragment, useMemo, useState } from 'react'
@@ -114,7 +116,7 @@ function formatAmount(kpi: KpiView, value: number | null, fallback: string): str
 const cappedAverage = (items: KpiView[]) =>
   items.length > 0 ? items.reduce((sum, kpi) => sum + Math.min(kpi.rate ?? 0, 1), 0) / items.length : 0
 
-/** 진행 메모 첫 줄 ("- " 기호 제거) */
+// 진행 메모 첫 줄 ("- " 기호 제거)
 const firstLine = (text: string) => text.split('\n').map((line) => line.replace(/^[-•\s]+/, '').trim()).find(Boolean) ?? ''
 
 const barTone = (kpi: KpiView) => (!kpi.achieved ? 'is-miss' : (kpi.rate ?? 0) >= BAR_MAX ? 'is-max' : 'is-hit')

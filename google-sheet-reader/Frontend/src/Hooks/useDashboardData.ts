@@ -2,14 +2,19 @@
  * @file useDashboardData.ts
  * @author 배민경
  * @created 2026-11-23
- * @updated 2026-11-26
- * @description 대시보드의 교육 데이터 조회와 관련된 상태 및 함수를 관리
+ * @updated 2026-11-30
+ * @description
+ * 대시보드의 교육 데이터 조회와 관련된 상태 및 함수를 관리
  *
+ * @history
  * 20261126 수정: GW / DS 완전 분리
  * - 워크스페이스 사업 하나의 데이터만 조회하도록 변경 (gwData·dsData → data)
+ * 
  * 20261126 추가: 서버 캐시 대응
  * - loadEducationData(true): 새로고침 버튼 → 서버 캐시 무시
  * - lastUpdated: 서버가 시트를 조회한 시각 (캐시 데이터면 캐시 저장 시각)
+ *
+ * 20261130 리팩터링: 최근 30일 날짜 계산 → Utils/date getRecentDateRange 사용
  */
 
 
@@ -19,7 +24,7 @@
 import { useCallback, useState } from 'react'
 
 import { getEducationByDateRangeWithMeta } from '../Services/EducationService'
-import { formatFetchedTime } from '../Utils/date'
+import { formatFetchedTime, getRecentDateRange } from '../Utils/date'
 import type { BusinessType, EducationRecord } from '../Types/education'
 
 
@@ -30,30 +35,18 @@ export type ApiStatus = 'loading' | 'connected' | 'error'
 
 
 // =======================================
-// 3. 날짜 변환 함수
-// =======================================
-function formatIsoDate(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-
-  return `${year}-${month}-${day}`
-}
-
-
-// =======================================
-// 4. 대시보드 교육 데이터 관리 훅
+// 3. 대시보드 교육 데이터 관리 훅
 // 20261126 수정: 사업 구분을 전달받아 해당 사업만 조회
 // =======================================
 export function useDashboardData(businessType: BusinessType) {
   // ---------------------------------------
-  // 4-1. 교육 데이터 및 API 연결 상태
+  // 3-1. 교육 데이터 및 API 연결 상태
   // ---------------------------------------
   const [data, setData] = useState<EducationRecord[]>([])
   const [status, setStatus] = useState<ApiStatus>('loading')
 
   // ---------------------------------------
-  // 4-2. 로딩 및 오류 상태
+  // 3-2. 로딩 및 오류 상태
   // ---------------------------------------
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -61,7 +54,7 @@ export function useDashboardData(businessType: BusinessType) {
 
 
   // =======================================
-  // 5. 교육 데이터 조회 (최근 30일)
+  // 4. 교육 데이터 조회 (최근 30일)
   // =======================================
   // 20261126 수정: refresh=true 이면 서버 캐시 무시
   const loadEducationData = useCallback(async (refresh = false) => {
@@ -69,17 +62,15 @@ export function useDashboardData(businessType: BusinessType) {
     setStatus('loading')
     setError('')
 
-    const endDate = new Date()
-    const startDate = new Date(endDate)
-
-    startDate.setDate(startDate.getDate() - 29)
+    // 20261130 수정: 날짜 계산 → Utils/date 공통 함수 사용 (오늘 포함 최근 30일)
+    const { startDate, endDate } = getRecentDateRange(30)
 
     try {
       const result = await getEducationByDateRangeWithMeta(
         {
           businessType,
-          startDate: formatIsoDate(startDate),
-          endDate: formatIsoDate(endDate),
+          startDate,
+          endDate,
         },
         { refresh },
       )
@@ -102,7 +93,7 @@ export function useDashboardData(businessType: BusinessType) {
 
 
   // =======================================
-  // 6. 외부 반환
+  // 5. 외부 반환
   // =======================================
   return {
     data,

@@ -2,7 +2,7 @@
  * @file 01_Main.js
  * @author 배민경
  * @created 2026-10-06
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 설정된 발송 기준일의 교육 데이터를 조회하여 사업별 그룹화, 발송 대상 선정 및 통합 알림 발송 수행
  *
@@ -13,7 +13,8 @@
  * - NotificationTargetService를 통한 발송 대상 추출
  * - NotificationService를 통한 문자 및 이메일 발송
  * - LogService를 통한 발송 로그 자동 저장
- * 
+ *
+ * @history
  * 20261117 수정: 불필요한 로그 삭제 및 수정 작업함
  * 20261119 수정: Express 서버가 기존 발송 자동화 프로그램을 호출하도록 수정
  * 20261123 수정: 한국 시간 기준 날짜 계산 (트리거를 위해서)
@@ -21,6 +22,7 @@
  * 20261125 추가: 발송 로그 화면 개별 발송(runManualSend) 기능 추가
  * 20261126 추가: runDispatch에 사업(businessTypes) 지정 옵션 추가 (웹 GW / DS 워크스페이스 분리)
  * 20261126 수정: 발송 기준일(DAYS_BEFORE)을 사업별(GW / DS)로 분리하여 저장·적용
+ * 20261130 리팩터링: 발송 기준일 한국 날짜 계산 → Utils/DateUtil 공통 함수 사용
  */
 
 
@@ -52,6 +54,8 @@ const TemplateService = require("./Services/TemplateService");
 const LogService = require("./Services/LogService");
 const ManualSendService = require("./Services/ManualSendService"); // 20261125 추가: 개별 발송
 
+const { getKoreaDateParts, formatUtcIsoDate } = require("./Utils/DateUtil"); // 20261130 추가: 한국 날짜 계산
+
 
 // =============================================================
 // 2. 발송 기준일 계산
@@ -66,46 +70,21 @@ function getTargetDate(daysBefore) {
     }
 
     // 20261123 수정: 서버 시간대와 관계없이 한국 날짜 기준으로 계산
-    const todayParts = new Intl.DateTimeFormat("en-US", {
-        timeZone: "Asia/Seoul",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-    }).formatToParts(new Date());
+    // 20261130 수정: 한국 날짜 계산 → DateUtil 공통 함수 사용
+    const today = getKoreaDateParts();
 
-    const today = {};
-
-    todayParts.forEach((part) => {
-        if (part.type !== "literal") {
-            today[part.type] = part.value;
-        }
-    });
-
-    // 기준일 + DAYS_BEFORE
-    const targetDate = new Date(
-        Date.UTC(
-            Number(today.year),
-            Number(today.month) - 1,
-            Number(today.day) + daysBefore
-        )
-    );
-
-    // YYYY-MM-DD 형식 변환
-    const year = targetDate.getUTCFullYear();
-    const month = String(targetDate.getUTCMonth() + 1).padStart(2, "0");
-    const day = String(targetDate.getUTCDate()).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
+    // 기준일 + DAYS_BEFORE (YYYY-MM-DD)
+    return formatUtcIsoDate(today.year, today.month - 1, today.day + daysBefore);
 }
 
 
-// =======================================
+// =============================================================
 // 2-1. 발송 기준일 설정 파일 읽기
 // 20261124 추가
 // 20261126 수정: 사업별 설정 구조로 변경
 //   { "businesses": { "GW": { "daysBefore": 1, "updatedAt": "..." }, "DS": { ... } } }
 //   기존 형식 { "daysBefore": 1 }은 모든 사업의 기본값으로 계속 인식
-// =======================================
+// =============================================================
 function readDispatchSettingsFile() {
 
     if (!fs.existsSync(DISPATCH_SETTINGS_PATH)) {
@@ -136,13 +115,13 @@ function readDispatchSettingsFile() {
 }
 
 
-// =======================================
+// =============================================================
 // 2-2. 사업별 저장된 발송 기준일 조회
 // 20261124 추가
 // 20261126 수정: 사업별 조회
 // 우선순위: 사업별 저장값 → 기존(공통) 저장값 → Config.js DAYS_BEFORE
 //          (Config.js는 숫자 또는 { GW: 1, DS: 2 } 형식 모두 지원)
-// =======================================
+// =============================================================
 function getDaysBefore(businessType) {
 
     const type = String(businessType || "").trim().toUpperCase();
@@ -179,11 +158,11 @@ function getDaysBefore(businessType) {
 }
 
 
-// =======================================
+// =============================================================
 // 2-3. 사업별 발송 기준일 설정 저장
 // 20261124 추가
 // 20261126 수정: 사업별 저장 (다른 사업 설정은 유지)
-// =======================================
+// =============================================================
 function updateDispatchSettings(businessType, daysBefore) {
 
     const type = String(businessType || "").trim().toUpperCase();
@@ -577,7 +556,7 @@ async function processGwTargets({
         // 실제 발송
         console.log("\n[GW 통합 발송 시작]");
 
-        // 이메일 발송 대상 출력 20261113 추가
+        // 이메일 발송 대상 출력 (20261113 추가)
         if (target.이메일발송가능) {
 
             if (testOptions.emailTestMode) {

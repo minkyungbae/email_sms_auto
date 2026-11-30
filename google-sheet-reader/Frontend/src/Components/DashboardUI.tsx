@@ -2,8 +2,9 @@
  * @file DashboardUI.tsx
  * @author 배민경
  * @created 2026-11-23
- * @updated 2026-11-23
- * @description 대시보드의 Icon, MetricCard, ConnectionRow 관리
+ * @updated 2026-11-30
+ * @description
+ * 대시보드의 Icon, MetricCard, ConnectionRow 관리
  */
 
 // =======================================

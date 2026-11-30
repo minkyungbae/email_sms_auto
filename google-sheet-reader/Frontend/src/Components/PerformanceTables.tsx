@@ -12,6 +12,7 @@
  * - HourBucketTable    : 연간 교육 차시별 (총 누적 / 월 누적 / 월별)
  * - MonthlyGoalTable   : 월별 전체 (월 누적 목표 달성률)
  *
+ * @history
  * 20261125 수정: 표 문구 띄어쓰기 정리, '년도' → '연도'
  * 20261130 수정: 모든 표에 TableColGroup 적용 → 열 너비 통일
  *               (기간·지역 열 고정 너비, 숫자 열은 남은 너비를 균등 분배)
@@ -38,8 +39,8 @@ function formatMonth(month: number): string {
   return `${String(month).padStart(2, '0')}월`
 }
 
-/** 월 선택 (표 안의 월 칸에 표시)
- * 20261130 참고: 교육실적현황 월 누적 표에서는 더 이상 사용하지 않음 (다른 화면 재사용 대비 유지) */
+// 월 선택 (표 안의 월 칸에 표시)
+// 20261130 참고: 교육실적현황 월 누적 표에서는 더 이상 사용하지 않음 (다른 화면 재사용 대비 유지)
 export function MonthSelect({
   value,
   onChange,
@@ -65,12 +66,10 @@ export function MonthSelect({
   )
 }
 
-/**
- * 20261130 추가: 표 열 너비 통일
- * - 기간(연도/월) 열, 지역 열은 모든 표에서 같은 고정 너비
- * - 나머지 숫자 열은 남은 공간을 똑같이 나눠 가짐 (table-layout: fixed)
- * - 기간 열이 없는 표는 첫 열을 '기간 + 지역' 너비로 맞춰 아래/위 표와 숫자 열 위치를 일치시킴
- */
+// 20261130 추가: 표 열 너비 통일
+// - 기간(연도/월) 열, 지역 열은 모든 표에서 같은 고정 너비
+// - 나머지 숫자 열은 남은 공간을 똑같이 나눠 가짐 (table-layout: fixed)
+// - 기간 열이 없는 표는 첫 열을 '기간 + 지역' 너비로 맞춰 아래/위 표와 숫자 열 위치를 일치시킴
 type LeadColumn = 'period' | 'region' | 'periodRegion'
 
 function TableColGroup({ lead, dataCount }: { lead: LeadColumn[]; dataCount: number }) {
@@ -86,7 +85,7 @@ function TableColGroup({ lead, dataCount }: { lead: LeadColumn[]; dataCount: num
   )
 }
 
-/** 표 제목 아래 소제목 (◎ 연 누적 등) */
+// 표 제목 아래 소제목 (◎ 연 누적 등)
 export function TableCaption({ children }: { children: ReactNode }) {
   return <p className="perf-table-caption">◎ {children}</p>
 }
@@ -181,7 +180,7 @@ export function RegionSummaryTable({
   )
 }
 
-/** 월별 전체: 1~12월 × 지역 */
+// 월별 전체: 1~12월 × 지역
 export function MonthlyRegionTable({
   months,
 }: {
@@ -551,7 +550,7 @@ export function MonthlyGoalTable({
   )
 }
 
-/** 달성률 + 작은 진행 막대 */
+// 달성률 + 작은 진행 막대
 function RateCell({ rate }: { rate: number }) {
   return (
     <span className="perf-rate">

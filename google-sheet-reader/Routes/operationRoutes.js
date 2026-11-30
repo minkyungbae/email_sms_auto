@@ -2,22 +2,27 @@
  * @file operationRoutes.js
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-27
+ * @updated 2026-11-30
  * @description
  * 운영 데이터 시트 조회 API 라우터
  *
  * GET /api/operations/:key           : 시트 조회 (서버 캐시, CacheConfig.TTL_MINUTES)
  * GET /api/operations/:key?refresh=1 : 캐시 무시 후 다시 조회
  * PATCH /api/operations/mbo/progress/:row : MBO 진행현황 수정 (20261127 추가)
- *   body: { name: 성과지표 이름(행 확인용), status?: 완료/미진행 등, note?: 진행현황 메모, actual?: 진행실적 숫자 }
- *
+ * body: { name: 성과지표 이름(행 확인용), status?: 완료/미진행 등, note?: 진행현황 메모, actual?: 진행실적 숫자 }
+ * 
  * key: demand(수요처정보) / staff(운영인력정보) / assignment(강사배정)
  *      fee-annual(센터 강사비 연간) / fee-region(센터 강사비 지역) / materials(센터 교구재)
  *      mbo(MBO, 20261127 추가)
+ * 
+ * @history
+ * 20261130 리팩터링: createResponse / 새로고침 판별 → Utils/RouteHelper 공통 함수 사용
  */
 
 const express = require("express");
 const router = express.Router();
+
+const { createResponse, isRefreshRequest } = require("../src/Utils/RouteHelper.js"); // 20261130 추가: 공통 응답·새로고침 판별
 
 const {
     getOperationData,
@@ -26,24 +31,12 @@ const {
 
 
 // =============================================================
-// 1. 공통 API 응답 생성
-// =============================================================
-function createResponse(success, data = null, message = null) {
-    return {
-        success,
-        data,
-        message,
-    };
-}
-
-
-// =============================================================
-// 2. 운영 데이터 조회
+// 1. 운영 데이터 조회
 // =============================================================
 router.get("/:key", async (req, res) => {
 
     try {
-        const refresh = ["1", "true"].includes(String(req.query.refresh ?? ""));
+        const refresh = isRefreshRequest(req.query);
 
         const result = await getOperationData(req.params.key, { refresh });
 
@@ -61,7 +54,7 @@ router.get("/:key", async (req, res) => {
 
 
 // =============================================================
-// 3. MBO 진행현황 수정 (20261127 추가)
+// 2. MBO 진행현황 수정 (20261127 추가)
 // =============================================================
 const MAX_NOTE_LENGTH = 5000;
 const MAX_STATUS_LENGTH = 50;
@@ -71,7 +64,7 @@ router.patch("/mbo/progress/:row", async (req, res) => {
     const row = Number(req.params.row);
     const { name, status, note, actual } = req.body || {};
 
-    // 3-1. 요청 데이터 검증
+    // 2-1. 요청 데이터 검증
     if (!Number.isInteger(row) || row < 1) {
         return res.status(400).json(createResponse(false, null, "행 번호가 올바르지 않습니다."));
     }
@@ -99,7 +92,7 @@ router.patch("/mbo/progress/:row", async (req, res) => {
         return res.status(400).json(createResponse(false, null, "진행실적은 0 이상의 숫자로 입력해 주세요."));
     }
 
-    // 3-2. 시트 저장
+    // 2-2. 시트 저장
     try {
         const result = await updateMboProgress({ row, name: name.trim(), status, note, actual: actualNumber });
         return res.json(createResponse(true, result, "진행현황을 시트에 저장했습니다."));

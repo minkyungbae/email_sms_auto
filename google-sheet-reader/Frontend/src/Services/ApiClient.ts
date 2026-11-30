@@ -1,9 +1,11 @@
 /**
  * @file ApiClient.ts
+ * @author 배민경
  * @created 2026-11-20
- * @updated 2026-11-26
- * @description 프론트엔드 API 요청, 응답 검증, 타임아웃 및 네트워크 오류 처리를 공통화.
- * 
+ * @updated 2026-11-30
+ * @description
+ * 프론트엔드 API 요청, 응답 검증, 타임아웃 및 네트워크 오류 처리를 공통화.
+ *
  * 주요 기능:
  * - 서버에 요청 보내기
  * - 서버 응답 받기
@@ -14,6 +16,7 @@
  * - 네트워크 오류 처리하기
  *
  * 20261126 추가: 서버 캐시 데이터의 조회 시각(meta.fetchedAt)을 함께 반환하는 requestApiDataWithMeta
+ * 20261130 리팩터링: isRecord export (각 서비스 공통 사용)
  */
 
 
@@ -31,8 +34,9 @@ type ApiClientOptions = RequestInit & {
 
 // =======================================
 // 2. 전달받은 값이 일반 객체인지 확인
+// 20261130 수정: 각 서비스에 복사되어 있던 함수를 export 하여 공통 사용
 // =======================================
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 

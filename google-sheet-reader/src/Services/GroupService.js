@@ -2,17 +2,22 @@
  * @file GroupService.js
  * @author 배민경
  * @created 2026-10-06
- * @updated 2026-11-12
+ * @updated 2026-11-30
  * @description
  * 사업별 교육 데이터를 발송 기준에 맞게 그룹화하고 정렬
- * 
+ *
  * 주요 기능:
  * - GW / DS 사업별 교육 데이터 그룹화
  * - GW: 지역, 근무유형, 강사, 근무날짜, 수요처 기준 그룹화
  * - DS: 학교, 과정, 담당교사, 주강사, 보조강사 기준 그룹화
  * - DS: 동일 조건의 여러 날짜 교육 일정 통합
  * - 교육 일정 중복 제거 및 날짜·시간순 정렬
+ *
+ * @history
+ * 20261130 리팩터링: 전화번호·비교용 문자열 정규화 → Utils/TextUtil 공통 함수 사용
  */
+
+const { normalizePhone, removeSpaces } = require("../Utils/TextUtil.js");
 
 
 // =============================================================
@@ -177,7 +182,7 @@ function groupDsClasses(rows) {
 
         // 날짜순 정렬 후 동일 날짜 내 시작 시간순 정렬
         group.교육목록.sort((a, b) => {
-            const dateDifference = 
+            const dateDifference =
                 getDateSortValue(a.근무날짜) - getDateSortValue(b.근무날짜);
 
             if (dateDifference !== 0) {
@@ -203,8 +208,8 @@ function groupDsClasses(rows) {
 // DS 그룹 식별 키 생성: 전화번호가 있으면 전화번호 우선, 없으면 이름을 기준으로 인물 식별
 function createDsGroupKey(row) {
     return JSON.stringify([
-        normalizeGroupValue(row["학교명"]),
-        normalizeGroupValue(row["과정명"]),
+        removeSpaces(row["학교명"]),
+        removeSpaces(row["과정명"]),
         createPersonKey(row["담당교사명"], row["담당교사연락처"]),
         createPersonKey(row["주강사명"], row["주강사연락처"]),
         createPersonKey(row["보조강사명"], row["보조강사연락처"]),
@@ -308,23 +313,9 @@ function createPersonKey(name, phone) {
         return `PHONE:${normalizedPhone}`;
     }
 
-    const normalizedName = normalizeGroupValue(name);
+    const normalizedName = removeSpaces(name);
 
     return normalizedName ? `NAME:${normalizedName}` : "";
-}
-
-
-// 그룹 키 비교용 문자열 정규화: 문자열 변환, 앞뒤 공백 제거, 문자열 내부 공백 제거
-function normalizeGroupValue(value) {
-    return String(value ?? "")
-        .trim()
-        .replace(/\s+/g, "");
-}
-
-
-// 전화번호 정규화: 숫자 이외의 문자 제거
-function normalizePhone(phone) {
-    return String(phone ?? "").replace(/\D/g, "");
 }
 
 

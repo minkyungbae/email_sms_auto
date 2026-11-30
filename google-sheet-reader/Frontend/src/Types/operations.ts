@@ -2,7 +2,7 @@
  * @file operations.ts
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-27
+ * @updated 2026-11-30
  * @description
  * 운영 데이터 시트 타입 (백엔드 src/Utils/OperationParser.js 결과 구조)
  *
@@ -19,10 +19,10 @@ export type OperationKey =
   | 'materials'
   | 'mbo' // 20261127 추가
 
-/** 시트 한 행 (헤더 이름 → 표시 값). "행" 은 시트 행 번호 */
+// 시트 한 행 (헤더 이름 → 표시 값). "행" 은 시트 행 번호
 export type SheetRecord = Record<string, string>
 
-/** API 공통 응답 */
+// API 공통 응답
 export type OperationResult<T> = {
   key: OperationKey
   sheetName: string
@@ -30,7 +30,7 @@ export type OperationResult<T> = {
   data: T
 }
 
-/** 목록형 시트 (수요처정보 / 운영인력정보 / 강사배정) */
+// 목록형 시트 (수요처정보 / 운영인력정보 / 강사배정)
 export type ListSheet = {
   title: string
   headerRow: number
@@ -38,7 +38,7 @@ export type ListSheet = {
   records: SheetRecord[]
 }
 
-/** 5.센터_강사비(연간) */
+// 5.센터_강사비(연간)
 export type FeeAnnualSheet = {
   title: string
   notes: string[]
@@ -51,7 +51,7 @@ export type FeeAnnualSheet = {
   }
 }
 
-/** 6.센터_강사비(지역) */
+// 6.센터_강사비(지역)
 export type RowTable = {
   headers: string[]
   rows: SheetRecord[]
@@ -65,7 +65,7 @@ export type FeeRegionSheet = {
   paymentTables: (RowTable & { title: string })[]
 }
 
-/** 7.센터_교구재 */
+// 7.센터_교구재
 export type MaterialsSheet = {
   title: string
   tables: {
@@ -75,7 +75,7 @@ export type MaterialsSheet = {
   }[]
 }
 
-/** MBO 20261127 추가: 최종목표지표 표(23행~) 기준 */
+// MBO 20261127 추가: 최종목표지표 표(23행~) 기준
 export type MboKpi = {
   행: string
   구분: string // 핵심성과지표 / 자율성과지표
@@ -99,7 +99,7 @@ export type MboSheet = {
   statusOptions?: string[] // 진행현황 드롭다운 선택지 (20261127 추가)
 }
 
-/** MBO 진행현황 수정 결과 (20261127 추가) */
+// MBO 진행현황 수정 결과 (20261127 추가)
 export type MboProgressResult = {
   행: string
   진행상태: string

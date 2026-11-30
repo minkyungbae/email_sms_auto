@@ -2,7 +2,7 @@
  * @file LogDataPage.tsx
  * @author 배민경
  * @created 2026-11-19
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 문자 및 이메일 교육 안내 발송 조회 화면
  *
@@ -12,17 +12,18 @@
  * - 조회 결과 페이지네이션
  * - 교육 안내 발송 상세 내용 확인
  * - 발송 결과 통계 확인
- *
+ * 
+ * @history
  * 20261120 수정:
  * - API 요청과 상태 업데이트 로직 분리
  * - useEffect 내부 setState ESLint 오류 개선
  * - 중복 API 요청 및 오래된 응답 처리 방지
  * - 조회 오류와 검색 조건 오류 상태 분리
- * 
+ *
  * 20261123 추가:
  * - 발송 이력 정렬 옵션 추가 및 정렬 후 페이지네이션 적용
  * - 한국어 오전/오후 형식의 발송일시 정렬 지원
- * 
+ *
  * 20261124 추가:
  * - 수동 발송 확인 체크박스 및 저장 API 연결
  * - 수정 중인 로그의 중복 요청 방지
@@ -104,7 +105,7 @@ type LogSortOption =
 // =======================================
 // 2. 교육 안내 발송 데이터 처리 함수
 // =======================================
-/** 발송 상태를 기준으로 전체 상태 분류 */
+// 발송 상태를 기준으로 전체 상태 분류
 function getStatusCategory(record: LogRecord): StatusCategory {
   const statuses = [record.문자발송상태, record.이메일발송상태]
     .map((value) => (value ?? '').trim())
@@ -118,7 +119,7 @@ function getStatusCategory(record: LogRecord): StatusCategory {
   return 'SUCCESS'
 }
 
-/** 발송 채널 표시 */
+// 발송 채널 표시
 function getChannelLabel(record: LogRecord): string {
   const hasSms = Boolean(record.문자발송상태)
   const hasEmail = Boolean(record.이메일발송상태)
@@ -130,7 +131,7 @@ function getChannelLabel(record: LogRecord): string {
   return '-'
 }
 
-/** 개별 문자 및 이메일 상태에 따른 CSS 클래스 반환 */
+// 개별 문자 및 이메일 상태에 따른 CSS 클래스 반환
 function getIndividualStatusClass(value: string): string {
   if (value.includes('실패')) return 'failure'
   if (value.includes('스킵')) return 'skipped'
@@ -146,7 +147,7 @@ function isManualConfirmed(value: string): boolean {
   )
 }
 
-/** 발송일시에서 YYYY-MM-DD 형식의 날짜 추출 */
+// 발송일시에서 YYYY-MM-DD 형식의 날짜 추출
 function getLogDate(value: string): string {
   const match = String(value || '').match(
     /^(\d{4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/,
@@ -236,19 +237,19 @@ function getStatusSortOrder(record: LogRecord): number {
 }
 
 
-/** 발송일시 표시 형식 정리 */
+// 발송일시 표시 형식 정리
 function formatDateTime(value: string): string {
   if (!value) return '-'
 
   return value.replace('T', ' ')
 }
 
-/** 숫자에 천 단위 콤마 적용 */
+// 숫자에 천 단위 콤마 적용
 function formatCount(value: number): string {
   return new Intl.NumberFormat('ko-KR').format(value)
 }
 
-/**  현재 조회 시간 반환 */
+// 현재 조회 시간 반환
 function getCurrentTime(): string {
   return new Intl.DateTimeFormat('ko-KR', {
     hour: '2-digit',
@@ -257,7 +258,7 @@ function getCurrentTime(): string {
   }).format(new Date())
 }
 
-/**  API 조회 오류 메시지 반환 */
+// API 조회 오류 메시지 반환
 function getErrorMessage(loadError: unknown): string {
   return loadError instanceof Error
     ? loadError.message
@@ -489,13 +490,11 @@ function LogDataPage({ businessType }: { businessType: BusinessType }) {
   // ---------------------------------------
   const requestSequenceRef = useRef(0)
 
-  /**
-   * API 요청만 수행하는 함수
-   *
-   * 중요:
-   * - 내부에서 setState를 실행하지 않음
-   * - useEffect와 새로고침 이벤트에서 공통 사용
-   */
+  // API 요청만 수행하는 함수
+  //
+  // 중요:
+  // - 내부에서 setState를 실행하지 않음
+  // - useEffect와 새로고침 이벤트에서 공통 사용
   // 20261126 수정: 공통 로그 시트에서 현재 사업 로그만 사용
   // 20261126 수정: refresh=true 이면 서버 캐시 무시, 서버 조회 시각 함께 반환
   const fetchLogs = useCallback(async (
@@ -828,7 +827,7 @@ function LogDataPage({ businessType }: { businessType: BusinessType }) {
   // 20261125 추가
   // =======================================
 
-  /** 작성 모달 열기 (선택 수신자 / 상세 보기 / 직접 입력 공통) */
+  // 작성 모달 열기 (선택 수신자 / 상세 보기 / 직접 입력 공통)
   const openCompose = (records: LogRecord[]) => {
     if (records.length > MESSAGE_LIMITS.MAX_RECIPIENTS) {
       setError(
@@ -851,7 +850,7 @@ function LogDataPage({ businessType }: { businessType: BusinessType }) {
       .catch(() => undefined)
   }
 
-  /** 개별 발송 요청 → 작업 상태 확인 → 완료 후 로그 새로고침 */
+  // 개별 발송 요청 → 작업 상태 확인 → 완료 후 로그 새로고침
   const handleManualSend = async (
     messages: ManualSendMessage[],
     onProgress: (message: string) => void,
@@ -892,7 +891,7 @@ function LogDataPage({ businessType }: { businessType: BusinessType }) {
     }
   }
 
-  /** 발송 이력 수신자 선택 / 해제 */
+  // 발송 이력 수신자 선택 / 해제
   const toggleLogChecked = (logId: string, checked: boolean) => {
     if (!logId) return
 
@@ -918,9 +917,9 @@ function LogDataPage({ businessType }: { businessType: BusinessType }) {
     return logs.filter((record) => {
       const logDate = getLogDate(record.발송일시)
 
-      // -------------------------------------
+      // ---------------------------------------
       // 6-1. 발송 기간 필터
-      // -------------------------------------
+      // ---------------------------------------
       if (startDate && (!logDate || logDate < startDate)) {
         return false
       }
@@ -929,9 +928,9 @@ function LogDataPage({ businessType }: { businessType: BusinessType }) {
         return false
       }
 
-      // -------------------------------------
+      // ---------------------------------------
       // 6-2. 발송 상태 필터
-      // -------------------------------------
+      // ---------------------------------------
       if (
         statusFilter !== 'ALL' &&
         getStatusCategory(record) !== statusFilter
@@ -939,9 +938,9 @@ function LogDataPage({ businessType }: { businessType: BusinessType }) {
         return false
       }
 
-      // -------------------------------------
+      // ---------------------------------------
       // 6-3. 키워드 검색
-      // -------------------------------------
+      // ---------------------------------------
       if (normalizedKeyword) {
         const searchableText = [
           record.성명,
@@ -1085,7 +1084,7 @@ function LogDataPage({ businessType }: { businessType: BusinessType }) {
   // =======================================
   // 9. 검색 및 초기화 이벤트 처리
   // =======================================
-  /** 검색 버튼 클릭 */
+  // 검색 버튼 클릭
   const handleSearch = () => {
     if (startDate && endDate && startDate > endDate) {
       setValidationError('시작 날짜는 종료 날짜보다 늦을 수 없습니다.')
@@ -1096,7 +1095,7 @@ function LogDataPage({ businessType }: { businessType: BusinessType }) {
     setCurrentPage(1)
   }
 
-  /** 검색 조건 초기화 */
+  // 검색 조건 초기화
   const resetFilters = () => {
     setStartDate('')
     setEndDate('')

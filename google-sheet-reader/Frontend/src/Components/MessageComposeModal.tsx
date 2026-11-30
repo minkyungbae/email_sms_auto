@@ -2,7 +2,7 @@
  * @file MessageComposeModal.tsx
  * @author 배민경
  * @created 2026-11-25
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 발송 로그 화면의 문자·이메일 개별 발송 작성 모달
  *
@@ -16,6 +16,7 @@
  * - 현재 테스트 발송 설정 안내 및 발송 전 최종 확인
  * - 발송 진행 상태 및 수신자별 발송 결과 표시
  *
+ * @history
  * 20261126 수정: GW / DS 완전 분리 - 사업 구분(문자 발송인)을 워크스페이스 사업으로 고정
  */
 
@@ -60,7 +61,7 @@ type MessageComposeModalProps = {
 // =======================================
 // 2. 화면 표시 보조 함수
 // =======================================
-/** 현재 테스트 설정 안내 문구 */
+// 현재 테스트 설정 안내 문구
 function getModeNotice(settings: DispatchSettings | null): {
   isTest: boolean
   lines: string[]
@@ -92,7 +93,7 @@ function getModeNotice(settings: DispatchSettings | null): {
   return { isTest, lines }
 }
 
-/** 채널별 발송 결과 문구 및 상태 클래스 */
+// 채널별 발송 결과 문구 및 상태 클래스
 function getChannelResultView(result: ManualChannelResult | null): {
   label: string
   tone: 'success' | 'failure' | 'test' | 'none'
@@ -109,7 +110,7 @@ function getChannelResultView(result: ManualChannelResult | null): {
   return { label: '발송 완료', tone: 'success' }
 }
 
-/** 수신자 목록의 연락처 요약 */
+// 수신자 목록의 연락처 요약
 function getContactSummary(draft: MessageDraft): string {
   const contacts = [
     draft.smsEnabled ? draft.phone : '',
@@ -189,7 +190,7 @@ function MessageComposeModal({
     })
   }
 
-  /** 수신자 직접 추가 */
+  // 수신자 직접 추가
   const addDirectRecipient = () => {
     if (drafts.length >= MESSAGE_LIMITS.MAX_RECIPIENTS) {
       setSendError(`한 번에 최대 ${MESSAGE_LIMITS.MAX_RECIPIENTS}명까지 발송할 수 있습니다.`)
@@ -210,7 +211,7 @@ function MessageComposeModal({
     setActiveKey(nextDraft.key)
   }
 
-  /** 수신자 제외 */
+  // 수신자 제외
   const removeRecipient = (key: string) => {
     if (drafts.length <= 1) return
 
@@ -223,13 +224,13 @@ function MessageComposeModal({
     }
   }
 
-  /** 현재 수신자의 문자 또는 이메일 내용을 전체 수신자에게 적용 */
+  // 현재 수신자의 문자 또는 이메일 내용을 전체 수신자에게 적용
   const applyToAll = (channel: 'sms' | 'email') => {
     const label = channel === 'sms' ? '문자' : '이메일'
 
     const confirmed = window.confirm(
       `현재 작성한 ${label} 제목과 본문을 모든 수신자(${drafts.length}명)에게 적용할까요?\n` +
-        '수신자별로 수정한 기존 내용은 덮어씌워집니다.',
+        '수신자별로 수정한 기존 내용은 덮어써집니다.',
     )
 
     if (!confirmed) return

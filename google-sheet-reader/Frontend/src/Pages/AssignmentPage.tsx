@@ -2,7 +2,7 @@
  * @file AssignmentPage.tsx
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 강사 배정 화면 (시트: 2.강사배정)
  *
@@ -14,11 +14,15 @@
  * - 수요처 필터, 성명·수요처·교육과정 검색
  * - "배정 중복 확인" 이 2 이상인 배정이 있는 일정은 빨간 점·경고로 표시
  * - 달력 스타일은 월별 캘린더(MonthlyCalendarPage.css)와 같은 클래스 사용
+ * 
+ * @history
+ * 20261130 리팩터링: 달력 날짜 계산 → Utils/calendar, ESC 키 처리 → useEscapeKey 공통 사용
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { Icon } from '../Components/DashboardUI'
+import { useEscapeKey } from '../Hooks/useEscapeKey'
 import { useOperationData } from '../Hooks/useOperationData'
 import type { SheetRecord } from '../Types/operations'
 import {
@@ -29,21 +33,26 @@ import {
   toNumber,
   uniqueValues,
 } from '../Utils/operationFormat'
+import { formatIsoDate } from '../Utils/date'
+import {
+  WEEKDAYS,
+  formatKoreanDate,
+  getCalendarDays,
+  getCurrentYearMonth,
+  getStartMinutes,
+  shiftMonth,
+  toMonthValue,
+  type YearMonth,
+} from '../Utils/calendar' // 20261130 추가: 달력 날짜 계산 공통 함수
 
 
 // =======================================
 // 1. 설정 및 타입
 // =======================================
 const MAX_VISIBLE_EVENTS = 3 // 달력 칸에 표시할 최대 일정 수
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 // 상세 화면 역할 표시 순서 (목록에 없는 역할은 뒤에 가나다순)
 const ROLE_ORDER = ['학교담당자', '주강사', '보조강사1', '보조강사2', '코디네이터', '기술지원']
-
-type YearMonth = {
-  year: number
-  month: number // 0 ~ 11
-}
 
 type AssignedMember = {
   name: string
@@ -51,7 +60,7 @@ type AssignedMember = {
   note: string
 }
 
-/** 하나의 교육 일정 (같은 교육일·시간·수요처·반·과정의 배정 묶음) */
+// 하나의 교육 일정 (같은 교육일·시간·수요처·반·과정의 배정 묶음)
 type Session = {
   key: string
   date: string // YYYY-MM-DD
@@ -73,64 +82,8 @@ const isDuplicateRow = (row: SheetRecord) => (toNumber(row['배정 중복 확인
 
 // =======================================
 // 2. 날짜 계산
+// 20261130 수정: 연월·달력 칸·날짜 표시 함수 → Utils/calendar 공통 함수 사용
 // =======================================
-function getCurrentYearMonth(): YearMonth {
-  const today = new Date()
-  return { year: today.getFullYear(), month: today.getMonth() }
-}
-
-function shiftMonth({ year, month }: YearMonth, offset: number): YearMonth {
-  const date = new Date(year, month + offset, 1)
-  return { year: date.getFullYear(), month: date.getMonth() }
-}
-
-function toMonthValue({ year, month }: YearMonth): string {
-  return `${year}-${String(month + 1).padStart(2, '0')}`
-}
-
-function toIsoDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
-/** 일요일 시작 기준 달력 칸 */
-function getCalendarDays({ year, month }: YearMonth) {
-  const firstDay = new Date(year, month, 1)
-  const lastDay = new Date(year, month + 1, 0)
-
-  const cursor = new Date(firstDay)
-  cursor.setDate(cursor.getDate() - firstDay.getDay())
-
-  const end = new Date(lastDay)
-  end.setDate(end.getDate() + (6 - lastDay.getDay()))
-
-  const days: { date: string; day: number; isCurrentMonth: boolean; weekday: number }[] = []
-
-  while (cursor <= end) {
-    days.push({
-      date: toIsoDate(cursor),
-      day: cursor.getDate(),
-      isCurrentMonth: cursor.getMonth() === month,
-      weekday: cursor.getDay(),
-    })
-    cursor.setDate(cursor.getDate() + 1)
-  }
-
-  return days
-}
-
-function formatKoreanDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-').map(Number)
-  const weekday = WEEKDAYS[new Date(year, month - 1, day).getDay()]
-
-  return `${year}년 ${month}월 ${day}일 (${weekday})`
-}
-
-/** "09:00~10:30" → 540 (시간 없으면 맨 뒤) */
-function getStartMinutes(time: string): number {
-  const match = time.match(/(\d{1,2})\s*[:시]\s*(\d{2})?/)
-  return match ? Number(match[1]) * 60 + Number(match[2] ?? 0) : Number.MAX_SAFE_INTEGER
-}
-
 function getStartTime(time: string): string {
   return time.split(/[~\-–]/)[0].trim()
 }
@@ -228,14 +181,7 @@ function AssignmentModal({
   onBack: (date: string) => void
   onClose: () => void
 }) {
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  useEscapeKey(onClose) // ESC 키로 닫기 (20261130 수정: 공통 훅 사용)
 
   const isSession = state.type === 'session'
   const dayDate = isSession ? state.session.date : state.date
@@ -410,7 +356,7 @@ function AssignmentPage() {
   }, [monthSessions])
 
   const calendarDays = useMemo(() => getCalendarDays(yearMonth), [yearMonth])
-  const todayDate = toIsoDate(new Date())
+  const todayDate = formatIsoDate(new Date())
   const isCurrentMonth = monthValue === toMonthValue(getCurrentYearMonth())
 
   const memberCount = uniqueValues(monthSessions.flatMap((session) => session.names), (name) => name).length

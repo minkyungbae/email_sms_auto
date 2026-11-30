@@ -2,11 +2,9 @@
  * @file DataQueryService.js
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 웹 화면용 교육 일정 / 발송 로그 조회 (서버 캐시 적용)
- *
- * 20261126 추가: 데이터 로드 속도 개선
  *
  * 주요 기능:
  * - 교육 일정 날짜 범위·특정 날짜 조회 결과 캐시
@@ -16,10 +14,14 @@
  * 주의:
  * - 발송 자동화(01_Main.js)는 이 서비스를 사용하지 않고 SheetService를 직접 호출
  *   → 문자·이메일 발송은 항상 시트의 최신 데이터 기준
+ * 
+ * @history
+ * 20261126 추가: 데이터 로드 속도 개선
+ * 20261130 리팩터링: 발송 로그 Apps Script 요청 → Utils/LogAppsScriptClient 공통 함수 사용, fetchLogRecords export
  */
 
-const SHEET_CONFIG = require("../Configs/SheetConfig.js");
 const DataCache = require("../Utils/DataCache.js");
+const { requestLogAppsScript } = require("../Utils/LogAppsScriptClient.js"); // 20261130 추가
 const {
     getRowsByDate,
     getRowsByDateRange,
@@ -27,7 +29,7 @@ const {
 
 
 // =============================================================
-// 1. 캐시 키
+// 1. 설정 및 캐시 키
 // =============================================================
 const CACHE_KEYS = {
     education: (type) => `education:${type}:`,
@@ -36,6 +38,7 @@ const CACHE_KEYS = {
     logs: "logs",
 };
 
+const LOG_PREFIX = "[DataQueryService]";
 const LOG_REQUEST_TIMEOUT_MS = 120000;
 
 
@@ -67,69 +70,29 @@ function getEducationDate(businessType, date, { refresh = false } = {}) {
 
 
 // =============================================================
-// 4. 발송 로그 Apps Script 조회
+// 4. 발송 로그 Apps Script 조회 (캐시 사용 안 함)
 // 기존 logRoutes.js GET 처리를 이동
+// 20261130 수정: 요청 처리 → LogAppsScriptClient 공통 함수 사용
 // =============================================================
 async function fetchLogRecords() {
 
-    const LOG_CONFIG = SHEET_CONFIG.LOG;
-
-    const url = LOG_CONFIG?.APPS_SCRIPT_URL;
-    const token = LOG_CONFIG?.TOKEN;
-    const spreadsheetId = LOG_CONFIG?.SPREADSHEET?.ID;
-
-    if (!url) throw new Error("로그 Apps Script URL이 설정되지 않았습니다.");
-    if (!token) throw new Error("로그 API 인증키가 설정되지 않았습니다.");
-    if (!spreadsheetId) throw new Error("로그 스프레드시트 ID가 설정되지 않았습니다.");
-
-    if (typeof fetch !== "function") {
-        throw new Error("현재 Node.js 환경에서 fetch를 사용할 수 없습니다.");
-    }
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), LOG_REQUEST_TIMEOUT_MS);
-
     try {
-        console.log("[DataQueryService] 발송 로그 조회 시작");
+        console.log(`${LOG_PREFIX} 발송 로그 조회 시작`);
 
-        const response = await fetch(url, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            },
-            body: JSON.stringify({
-                action: "read",
-                token,
-                spreadsheetId,
-            }),
-            redirect: "follow",
-            signal: controller.signal,
+        const payload = await requestLogAppsScript({ action: "read" }, {
+            timeoutMs: LOG_REQUEST_TIMEOUT_MS,
+            logPrefix: LOG_PREFIX,
+            invalidJsonMessage: "Apps Script 로그 응답이 JSON 형식이 아닙니다",
+            failureMessage: "Apps Script 로그 조회 실패",
         });
 
-        const responseText = await response.text();
-        let responseData;
-
-        try {
-            responseData = JSON.parse(responseText);
-        } catch (error) {
-            console.error("[DataQueryService] 로그 응답 JSON 파싱 실패:", responseText.slice(0, 500));
-            throw new Error(`Apps Script 로그 응답이 JSON 형식이 아닙니다: HTTP ${response.status}`);
-        }
-
-        if (!response.ok || !responseData.success) {
-            throw new Error(
-                responseData.message || `Apps Script 로그 조회 실패: HTTP ${response.status}`
-            );
-        }
-
-        if (!Array.isArray(responseData.data)) {
+        if (!Array.isArray(payload.data)) {
             throw new Error("Apps Script 응답의 data가 배열 형태가 아닙니다.");
         }
 
-        console.log(`[DataQueryService] 발송 로그 조회 완료: ${responseData.data.length}건`);
+        console.log(`${LOG_PREFIX} 발송 로그 조회 완료: ${payload.data.length}건`);
 
-        return responseData.data;
+        return payload.data;
 
     } catch (error) {
 
@@ -140,9 +103,6 @@ async function fetchLogRecords() {
         }
 
         throw error;
-
-    } finally {
-        clearTimeout(timeoutId);
     }
 }
 
@@ -170,7 +130,7 @@ function invalidateLogRecords() {
 
     // 다음 화면 조회가 빠르도록 뒤에서 다시 불러오기
     getLogRecords({ refresh: true }).catch((error) => {
-        console.warn(`[DataQueryService] 발송 로그 다시 불러오기 실패: ${error.message}`);
+        console.warn(`${LOG_PREFIX} 발송 로그 다시 불러오기 실패: ${error.message}`);
     });
 }
 
@@ -198,6 +158,7 @@ module.exports = {
     CACHE_KEYS,
     getEducationRange,
     getEducationDate,
+    fetchLogRecords, // 20261130 추가: logRoutes.js 에서 캐시 없이 조회할 때 사용
     getLogRecords,
     invalidateLogRecords,
     updateCachedManualConfirmation,

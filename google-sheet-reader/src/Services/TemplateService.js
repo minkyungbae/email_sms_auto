@@ -2,11 +2,11 @@
  * @file TemplateService.js
  * @author 배민경
  * @created 2026-10-06
- * @updated 2026-11-13
+ * @updated 2026-11-30
  * @description
  * 발송 대상 데이터를 바탕으로 메시지 템플릿 내 치환 변수를 생성하고, 이메일 및 SMS 문구를 완성
- * 
- * 주요 기능 :
+ *
+ * 주요 기능:
  * - 날짜 형식을 YYYY-MM-DD → M월 D일로 포맷팅
  * - 교육 목록 데이터(근무시간, 반명)를 줄바꿈 형태의 일정 목록 문자열로 변환
  * - 발송 대상 정보 기반의 템플릿 치환 변수 매핑
@@ -35,7 +35,7 @@ function formatDisplayDate(date) {
 }
 
 // =============================================================
-// 2.템플릿 변수 치환
+// 2. 템플릿 변수 치환
 // =============================================================
 function replaceTemplateVariables(template, variables) {
     return String(template ?? "").replace(
@@ -147,19 +147,19 @@ const TemplateService = {
         CONTACT_LINK: MESSAGE_CONFIG.DS.CONTACT_LINK,
 
         // 담당교사용 URL
-        EDUCATION_MANUAL_URL: ACCOUNT_CONFIG.DS.EDUCATION_MANUAL_URL || "", // 261012 추가
-        TEACHER_CHECKLIST_URL: ACCOUNT_CONFIG.DS.TEACHER_CHECKLIST_URL || "", // 261012 추가
+        EDUCATION_MANUAL_URL: ACCOUNT_CONFIG.DS.EDUCATION_MANUAL_URL || "", // 20261012 추가
+        TEACHER_CHECKLIST_URL: ACCOUNT_CONFIG.DS.TEACHER_CHECKLIST_URL || "", // 20261012 추가
 
         // 강사용 URL
-        INSTRUCTOR_MANUAL_URL: ACCOUNT_CONFIG.DS.INSTRUCTOR_MANUAL_URL || "", // 261012 추가
-        INSTRUCTOR_DOCUMENT_URL: ACCOUNT_CONFIG.DS.INSTRUCTOR_DOCUMENT_URL || "", // 261012 추가
-        DS_HOMEPAGE_URL: ACCOUNT_CONFIG.DS.DS_HOMEPAGE_URL || "", // 261012 추가
+        INSTRUCTOR_MANUAL_URL: ACCOUNT_CONFIG.DS.INSTRUCTOR_MANUAL_URL || "", // 20261012 추가
+        INSTRUCTOR_DOCUMENT_URL: ACCOUNT_CONFIG.DS.INSTRUCTOR_DOCUMENT_URL || "", // 20261012 추가
+        DS_HOMEPAGE_URL: ACCOUNT_CONFIG.DS.DS_HOMEPAGE_URL || "", // 20261012 추가
         };
     },
 
 
     // ---------------------------------------------------------
-    // 4-3. DS 담당교사 안내 문자 261012 추가
+    // 4-3. DS 담당교사 안내 문자 (20261012 추가)
     // ---------------------------------------------------------
 
     // 4-3-1. 담당교사 SMS 제목
@@ -177,7 +177,7 @@ const TemplateService = {
 
 
     // ---------------------------------------------------------
-    // 4-4. DS 주강사 / 보조강사 안내 문자 261012 추가
+    // 4-4. DS 주강사 / 보조강사 안내 문자 (20261012 추가)
     // ---------------------------------------------------------
 
     // 4-4-1. 강사용 SMS 제목
@@ -196,7 +196,7 @@ const TemplateService = {
 
 
     // ---------------------------------------------------------
-    // 4-5. DS 대여 교구 수량 확인 문자 261012 추가
+    // 4-5. DS 대여 교구 수량 확인 문자 (20261012 추가)
     // ---------------------------------------------------------
 
     // 대여 교구 확인 대상 과정 여부 확인

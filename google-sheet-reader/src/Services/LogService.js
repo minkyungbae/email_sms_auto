@@ -2,7 +2,7 @@
  * @file LogService.js
  * @author 배민경
  * @created 2026-10-28
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 문자/이메일 발송 결과를 Google Sheets 로그 시트에 기록
  *
@@ -17,22 +17,24 @@
  * - 발송 대상 교육 정보 추출 및 정규화
  * - DS 강사 역할별 소속기관명 정규화
  * - 발송 상태 구분: 스킵, 실패, 테스트, 성공
- * 
+ *
+ * @history
  * 20261117 수정: 불필요한 로그 삭제 작업함
  * 20261125 추가: 발송 로그 화면 개별 발송 로그 생성(BuildManualRecord)
  * 20261126 추가: 로그 저장 후 웹 화면용 발송 로그 캐시 비우고 다시 불러오기
+ * 20261130 리팩터링: 로그 저장 Apps Script 요청 → Utils/LogAppsScriptClient 공통 함수 사용
  */
 
 require("dotenv").config();
 
 const { randomUUID } = require("crypto");
 
-const SHEET_CONFIG = require("../Configs/SheetConfig");
 const CONFIG = require("../Configs/Config");
 const EMAIL_CONFIG = require("../Configs/GmailConfig");
 const MESSAGE_CONFIG = require("../Configs/MessageConfig");
 const TemplateService = require("./TemplateService");
 const DataQueryService = require("./DataQueryService"); // 20261126 추가: 발송 로그 캐시 갱신
+const { requestLogAppsScript } = require("../Utils/LogAppsScriptClient"); // 20261130 추가
 
 
 // 상수
@@ -47,6 +49,7 @@ const CHANNELS = {
 };
 
 const LOG_PREFIX = "[LogService.js]";
+const REQUEST_TIMEOUT_MS = 120000; // 20261030 수정: 60초 → 120초
 
 // =============================================================
 // 1. 로그 데이터 생성
@@ -86,7 +89,7 @@ function BuildRecords({
 // =============================================================
 // 2. GW 로그 생성
 // 이메일과 문자를 각각 별도 행으로 생성
-// 20261117 함수 전체 수정
+// 20261117 수정: 함수 전체
 // =============================================================
 function buildGwRecords(target, result, options) {
 
@@ -329,7 +332,7 @@ function createDispatchRecord({
     const educationInfo = getEducationInfo(
         businessType,
         target,
-        role // 20261030 추가 : DS 역할별 소속기관명 구분
+        role // 20261030 추가: DS 역할별 소속기관명 구분
     );
 
 
@@ -354,8 +357,8 @@ function createDispatchRecord({
     // ---------------------------------------------------------
     // 6-3. 발송인 정보
     // ---------------------------------------------------------
-    const senderName = isSms 
-        ? MESSAGE_CONFIG[businessType].SENDER_NAME 
+    const senderName = isSms
+        ? MESSAGE_CONFIG[businessType].SENDER_NAME
         : EMAIL_CONFIG.SENDER_NAME;
 
     const senderPhone = (isSms || smsDetail) // 20261117 추가
@@ -384,7 +387,7 @@ function createDispatchRecord({
 
 
     // ---------------------------------------------------------
-    // 6-5. 발송 본문 추출 20261030 추가
+    // 6-5. 발송 본문 추출 (20261030 추가)
     // GW 이메일 / 문자, DS 문자 공통 처리
     // ---------------------------------------------------------
     const smsBody = smsDetail // 20261117 추가
@@ -397,7 +400,7 @@ function createDispatchRecord({
 
 
     // ---------------------------------------------------------
-    // 6-6. 실제 수신 정보 20261030 추가
+    // 6-6. 실제 수신 정보 (20261030 추가)
     // ---------------------------------------------------------
     const actualRecipientPhone = smsDetail // 20261117 수정
         ? smsDetail.recipient || ""
@@ -491,27 +494,27 @@ function getEducationInfo(businessType, target, role) { // 20261030 수정: 역�
 
 
     // ---------------------------------------------------------
-    // 7-4. 과정명 20261030 수정
+    // 7-4. 과정명 (20261030 수정)
     // GW: 공란 / DS: 과정명
-    // --------------------------------------------------------- 
+    // ---------------------------------------------------------
         const courseName = businessType === BUSINESS_TYPES.GW
         ? ""
         : target.과정명 || "";
 
 
     // ---------------------------------------------------------
-    // 7-5. 교육기관명 20261030 추가
+    // 7-5. 교육기관명 (20261030 추가)
     // GW: 수요처명 / DS: 학교명
-    // --------------------------------------------------------- 
+    // ---------------------------------------------------------
     const institutionName = businessType === BUSINESS_TYPES.GW
         ? target.수요처명 || ""
         : target.학교명 || "";
-    
+
 
     // ---------------------------------------------------------
-    // 7-6. 반명 20261112 수정
+    // 7-6. 반명 (20261112 수정)
     // GW: 교육목록 반명 / DS: LMS\n번호 &\n반
-    // --------------------------------------------------------- 
+    // ---------------------------------------------------------
     const className = businessType === BUSINESS_TYPES.GW
         ? target.반명 || (target.교육목록 || [])
             .map(classInfo => classInfo.반명 || "")
@@ -521,10 +524,10 @@ function getEducationInfo(businessType, target, role) { // 20261030 수정: 역�
 
 
     // ---------------------------------------------------------
-    // 7-7. 소속기관명 20261030 수정
+    // 7-7. 소속기관명 (20261030 수정)
     // GW: 지역 + 센터
     // DS 담당교사: 학교명
-    // DS 주강사/보조강사: 해당 강사의 학교급 정규화 
+    // DS 주강사/보조강사: 해당 강사의 학교급 정규화
     // ---------------------------------------------------------
     let affiliationName = "";
 
@@ -607,7 +610,7 @@ function getInstructorAffiliation(
 function getDispatchStatus(channel, detail, options = {}) {
 
     const label = channel === CHANNELS.SMS
-        ? "문자" 
+        ? "문자"
         : "이메일";
 
     // ---------------------------------------------------------
@@ -631,7 +634,7 @@ function getDispatchStatus(channel, detail, options = {}) {
     }
 
     // ---------------------------------------------------------
-    // 9-3. 이메일 테스트 모드 20261113 추가
+    // 9-3. 이메일 테스트 모드 (20261113 추가)
     // 실제 이메일을 발송하지 않고 로그만 기록
     // ---------------------------------------------------------
     if (channel === CHANNELS.EMAIL && detail.previewOnly) {
@@ -831,106 +834,37 @@ async function AppendLogs(records) {
 
 
     // ---------------------------------------------------------
-    // 13-1. 설정 확인
+    // 13-1. Apps Script 저장 요청
+    // 20261030 수정: 요청 제한 시간 60초 → 120초
+    // 20261130 수정: 설정 확인·요청·JSON 파싱 → LogAppsScriptClient 공통 함수 사용
     // ---------------------------------------------------------
-    const logConfig = SHEET_CONFIG.LOG;
-
-    const url = logConfig.APPS_SCRIPT_URL;
-    const token = logConfig.TOKEN;
-    const spreadsheetId = logConfig.SPREADSHEET.ID;  // 20261029 추가
-
-    if (!url) {
-        throw new Error("로그 Apps Script URL이 설정되지 않았습니다.");
-    }
-
-    if (!token) {
-        throw new Error("로그 API 인증키가 설정되지 않았습니다.");
-    }
-
-    if (!spreadsheetId) {
-        throw new Error("로그 스프레드시트 ID가 설정되지 않았습니다.");
-    }
-
-    if (typeof fetch !== "function") {
-        throw new Error("현재 Node.js 환경에서 fetch를 사용할 수 없습니다.");
-    }
-
-
-    // ---------------------------------------------------------
-    // 13-2. POST 요청 20261030 수정: 요청 제한 시간 60초 -> 120초
-    // ---------------------------------------------------------
-    const controller = new AbortController();
-
-    const timeoutId = setTimeout(() => {
-        controller.abort();
-    }, 120000); // 20261030 수정: 60000 -> 120000
-
-    let response;
-
     try {
-
-        response = await fetch(url, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            },
-            body: JSON.stringify({
-                token,
-                spreadsheetId, // 20261029 추가
-                records,
-            }),
-            redirect: "follow",
-            signal: controller.signal,
+        await requestLogAppsScript({ records }, {
+            timeoutMs: REQUEST_TIMEOUT_MS,
+            logPrefix: LOG_PREFIX,
+            invalidJsonMessage: "로그 API 응답 JSON 파싱 실패",
+            failureMessage: "로그 저장 실패",
         });
-    } catch (error) {
 
-        const cause = error.cause || error;
+    } catch (error) {
 
         if (error.name === "AbortError") {
             throw new Error("로그 API 요청 시간이 초과되었습니다.");
         }
 
+        // 설정 누락 / JSON 파싱 실패 / 저장 실패는 그대로 전달
+        if (error.isConfigError || error.isInvalidJson || error.appsScriptMessage !== undefined) {
+            throw error;
+        }
+
+        const cause = error.cause || error;
+
         throw new Error(`로그 API 통신 실패: ${cause.code || cause.message || error.message}`);
-
-    } finally {
-        clearTimeout(timeoutId);
-    }
-
-
-    // ---------------------------------------------------------
-    // 13-3. 응답 확인 및 JSON 파싱 20261112 수정
-    // ---------------------------------------------------------
-    const responseText = await response.text();
-
-    let responseData;
-
-    try {
-        responseData = JSON.parse(responseText);
-
-    } catch (error) {
-
-        console.error(`${LOG_PREFIX} 응답 파싱 실패 (HTTP ${response.status}, 
-            ${response.headers.get("content-type") || "Content-Type 없음"})`);
-        console.error(`${LOG_PREFIX} 응답 내용: ${responseText.slice(0, 500)}`);
-
-        throw new Error(`로그 API 응답 JSON 파싱 실패: HTTP ${response.status}`);
-    }
-
-
-    // ---------------------------------------------------------
-    // 13-4. 저장 성공 여부 확인
-    // ---------------------------------------------------------
-    if (!response.ok || !responseData.success) {
-
-        throw new Error(
-            responseData.message || `로그 저장 실패: HTTP ${response.status}`
-        );
     }
 
     // 20261126 추가: 새 로그가 화면에 바로 보이도록 발송 로그 캐시 비우고 다시 불러오기
     DataQueryService.invalidateLogRecords();
-    
+
     return "success";
 
 }

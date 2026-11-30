@@ -2,7 +2,7 @@
  * @file PerformanceCharts.tsx
  * @author 배민경
  * @created 2026-11-25
- * @updated 2026-11-27
+ * @updated 2026-11-30
  * @description
  * 교육 실적 현황 화면의 SVG 그래프 (외부 차트 라이브러리 없이 구현)
  *
@@ -12,7 +12,8 @@
  *   · 두 값 모두 "명" 단위이므로 하나의 y축을 공유
  *   · 마우스를 올리면 해당 월의 수치를 툴팁으로 표시
  *   · 20261125 추가: 막대 위에 월별 수료 인원 숫자 상시 표시
- *
+ * 
+ * @history
  * 20261127 수정: 색상 분리
  * - 지역별 수료 실적(BreakdownDonut) 색을 바꿔도 월별 그래프 색이 같이 바뀌지 않도록
  *   REGION_COLORS(지역 도넛) / COMBO_COLORS(월별 그래프)로 나눔
@@ -274,7 +275,7 @@ const MARGIN = { top: 20, right: 20, bottom: 34, left: 58 }
 const PLOT_WIDTH = CHART_WIDTH - MARGIN.left - MARGIN.right
 const PLOT_HEIGHT = CHART_HEIGHT - MARGIN.top - MARGIN.bottom
 
-/** 보기 좋은 눈금 간격 (1·2·5 × 10ⁿ) */
+// 보기 좋은 눈금 간격 (1·2·5 × 10ⁿ)
 function getNiceTicks(maxValue: number, tickCount = 5): number[] {
   if (maxValue <= 0) return [0, 1]
 
@@ -292,7 +293,7 @@ function getNiceTicks(maxValue: number, tickCount = 5): number[] {
   return ticks
 }
 
-/** 위쪽 모서리만 둥근 막대 경로 */
+// 위쪽 모서리만 둥근 막대 경로
 function getBarPath(x: number, y: number, width: number, height: number): string {
   if (height <= 0) return ''
 

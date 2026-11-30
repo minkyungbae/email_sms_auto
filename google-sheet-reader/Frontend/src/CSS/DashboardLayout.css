@@ -2,8 +2,11 @@
  * @file DashboardLayout.css
  * @author 배민경
  * @created 2026-11-23
- * @updated 2026-11-26
- * @description 공통 대시보드 뼈대: 사이드바, 상단바, 페이지 공통 요소
+ * @updated 2026-11-30
+ * @description
+ * 공통 대시보드 뼈대: 사이드바, 상단바, 페이지 공통 요소
+ *
+ * @history
  * 20261123 수정: 블랙·화이트·그레이 단색 팔레트 통일
  * 20261126 추가: 워크스페이스(GW / DS) 토글 메뉴 및 사업 전환 버튼
  */
@@ -244,12 +247,12 @@ button.nav-item {
   text-align: left;
   font: inherit;
   cursor: pointer;
-  background: transparent; 
+  background: transparent;
 }
 
 /* [현재 선택된 사이드바 메뉴 버튼] */
 button.nav-item.nav-item-active {
-  background: #454545; 
+  background: #454545;
 }
 
 /* [준비 중 표시] */
@@ -290,9 +293,9 @@ button.nav-item.nav-item-active {
 }
 
 /* [GW 사업 색상 표시 점] */
-.business-dot-gw { background: var(--color-gw); } 
+.business-dot-gw { background: var(--color-gw); }
 /* [DS 사업 색상 표시 점] */
-.business-dot-ds { background: var(--color-ds); } 
+.business-dot-ds { background: var(--color-ds); }
 
 /* [사이드바 하단 영역] */
 .sidebar-bottom { margin-top: auto; }
@@ -323,7 +326,7 @@ button.nav-item.nav-item-active {
 /* [서비스 연결 확인 중 상태 표시] */
 .service-indicator-loading { background: #B5B5B5; }
 /* [서비스 연결 정상 상태 표시] */
-.service-indicator-ready { background: var(--color-ds); box-shadow: 0 0 0 3px rgba(208, 208, 208, 0.12); } 
+.service-indicator-ready { background: var(--color-ds); box-shadow: 0 0 0 3px rgba(208, 208, 208, 0.12); }
 /* [서비스 일부 연결 상태 표시] */
 .service-indicator-partial { background: #B5B5B5; }
 /* [서비스 연결 오류 상태 표시] */

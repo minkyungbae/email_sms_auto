@@ -2,24 +2,26 @@
  * @file DispatchService.ts
  * @author 배민경
  * @created 2026-11-19
- * @updated 2026-11-26
- * @description React에서 Node.js 발송 자동화 API를 호출하고 응답을 검증
+ * @updated 2026-11-30
+ * @description
+ * React에서 Node.js 발송 자동화 API를 호출하고 응답을 검증
  *
  * 주요 기능:
  * - 발송 설정 조회
  * - 발송 자동화 실행 요청
  * - 발송 작업 진행 상태 조회
  * - 발송 API 응답 데이터 검증
- * 
+ *
  * 20261120 수정: 공통 ApiClient 활용 및 타입·검증 함수 구조 정리
  * 20261124 추가: 웹에서 발송 기준일 변경 기능 추가
  * 20261125 추가: 발송 로그 화면 개별 발송(선택 수신자 / 직접 입력) 요청 및 상태 조회
  * 20261126 추가: 발송 자동화 실행 시 사업(GW / DS) 지정
  * 20261126 수정: GW / DS 완전 분리 - 발송 기준일 조회·저장·실행 모두 사업별로 처리
+ * 20261130 리팩터링: isRecord → ApiClient 공통 함수 사용
  */
 
 import { API_CONFIG, createDispatchApiUrl } from '../Configs/api'
-import { requestApiData } from './ApiClient'
+import { isRecord, requestApiData } from './ApiClient'
 
 
 // =======================================
@@ -175,14 +177,7 @@ export type DispatchStatusResult = {
 }
 
 // =======================================
-// 7. 전달받은 값이 일반 객체인지 확인
-// =======================================
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-// =======================================
-// 8. 전달받은 값이 문자열 배열인지 확인
+// 7. 전달받은 값이 문자열 배열인지 확인
 // =======================================
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) &&
@@ -190,7 +185,7 @@ function isStringArray(value: unknown): value is string[] {
 }
 
 // =======================================
-// 9. 발송 테스트 설정 데이터 검증
+// 8. 발송 테스트 설정 데이터 검증
 // =======================================
 function isDispatchModes(value: unknown): value is DispatchModes {
   return (
@@ -203,14 +198,14 @@ function isDispatchModes(value: unknown): value is DispatchModes {
 }
 
 // =======================================
-// 10. 발송 작업 상태값 검증
+// 9. 발송 작업 상태값 검증
 // =======================================
 function isDispatchJobStatus(value: unknown): value is DispatchJobStatus {
   return DISPATCH_JOB_STATUSES.some((status) => status === value)
 }
 
 // =======================================
-// 11. 발송 자동화 API 공통 요청
+// 10. 발송 자동화 API 공통 요청
 // =======================================
 function requestDispatchApi(
   path: string,
@@ -276,7 +271,7 @@ function parseDispatchSettings(
 }
 
 // =======================================
-// 12-1. 발송 설정 조회
+// 11-1. 발송 설정 조회
 // GET /api/dispatch/settings
 // =======================================
 // 20261126 수정: 사업별 설정 조회
@@ -289,7 +284,7 @@ export async function getDispatchSettings(
 }
 
 // =======================================
-// 12-2. 발송 기준일 설정 저장
+// 11-2. 발송 기준일 설정 저장
 // PATCH /api/dispatch/settings
 // 20261124 추가
 // =======================================
@@ -312,7 +307,7 @@ export async function updateDispatchSettings(
 
 
 // =======================================
-// 13. 발송 자동화 실행
+// 12. 발송 자동화 실행
 // POST /api/dispatch/run
 // =======================================
 // 20261126 수정: 지정한 사업만 발송 (사업 필수)
@@ -334,7 +329,7 @@ export async function startDispatch(
 }
 
 // =======================================
-// 14. 발송 작업 상태 조회
+// 13. 발송 작업 상태 조회
 // GET /api/dispatch/status/:jobId
 // =======================================
 export async function getDispatchStatus(
@@ -382,7 +377,7 @@ export async function getDispatchStatus(
 }
 
 // =======================================
-// 15. 개별 발송 실행
+// 14. 개별 발송 실행
 // POST /api/dispatch/manual-send
 // 20261125 추가
 // =======================================
@@ -406,7 +401,7 @@ export async function startManualSend(
 }
 
 // =======================================
-// 16. 개별 발송 결과 데이터 검증
+// 15. 개별 발송 결과 데이터 검증
 // 20261125 추가
 // =======================================
 function parseManualChannelResult(value: unknown): ManualChannelResult | null {
@@ -465,7 +460,7 @@ function parseManualSendJobResult(value: unknown): ManualSendJobResult {
 }
 
 // =======================================
-// 17. 개별 발송 작업 상태 조회
+// 16. 개별 발송 작업 상태 조회
 // GET /api/dispatch/status/:jobId
 // 20261125 추가
 // =======================================

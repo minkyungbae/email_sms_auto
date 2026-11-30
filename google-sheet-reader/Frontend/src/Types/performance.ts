@@ -2,7 +2,7 @@
  * @file performance.ts
  * @author 배민경
  * @created 2026-11-25
- * @updated 2026-11-25
+ * @updated 2026-11-30
  * @description
  * 교육 실적 현황(수료실적_RAW 시트, B:AN) 데이터 타입
  */
@@ -56,7 +56,7 @@ export const PERFORMANCE_FIELDS = [
 
 export type PerformanceField = (typeof PERFORMANCE_FIELDS)[number]
 
-/** 수료실적_RAW 한 행 (모든 값은 시트 표시 문자열) */
+// 수료실적_RAW 한 행 (모든 값은 시트 표시 문자열)
 export type PerformanceRecord = Record<PerformanceField, string>
 
 // =======================================

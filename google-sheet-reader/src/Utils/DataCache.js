@@ -6,15 +6,16 @@
  * @description
  * 조회 데이터 메모리 캐시
  *
- * 20261126 추가: 데이터 로드 속도 개선
- *
  * 주요 기능:
  * - 키별 조회 결과와 조회 시각 보관 (TTL: CacheConfig.TTL_MINUTES)
  * - 같은 키를 동시에 요청하면 Apps Script 요청을 한 번만 보내고 결과 공유
  * - refresh 요청 시 캐시를 무시하고 다시 조회
  * - 캐시 비우기(invalidate) / 캐시 데이터 일부 수정(update)
  * - 캐시를 비운 뒤 늦게 도착한 이전 조회 결과는 저장하지 않음 (세대 번호 비교)
- */
+ * 
+ * @history
+ * 20261126 추가: 데이터 로드 속도 개선
+*/
 
 const CACHE_CONFIG = require("../Configs/CacheConfig.js");
 

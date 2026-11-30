@@ -2,17 +2,15 @@
  * @file operationFormat.ts
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 운영 데이터 화면용 값 변환 (시트 표시 문자열 → 숫자·날짜)
  */
 
-/**
- * 시트 표시 값 → 숫자. 숫자가 아니면 null
- * - 쉼표·공백 제거, 앞뒤 단위·기호 무시 ("₩1,000", "20명", "3차시", "4.0km", "12개")
- * - 비율은 0~1 ("30%" → 0.3)
- * 20261126 수정: "명"·"차시" 등 셀 서식 단위가 붙은 값도 숫자로 인식
- */
+// 시트 표시 값 → 숫자. 숫자가 아니면 null
+// - 쉼표·공백 제거, 앞뒤 단위·기호 무시 ("₩1,000", "20명", "3차시", "4.0km", "12개")
+// - 비율은 0~1 ("30%" → 0.3)
+// 20261126 수정: "명"·"차시" 등 셀 서식 단위가 붙은 값도 숫자로 인식
 export function toNumber(value: unknown): number | null {
   const text = String(value ?? '').replace(/[,\s]/g, '')
   const match = text.match(/^[^\d+\-.]*([+-]?\d+(?:\.\d+)?|[+-]?\.\d+)(%?)[^\d]*$/)
@@ -39,15 +37,13 @@ export function formatWon(value: number | null): string {
   return `${new Intl.NumberFormat('ko-KR').format(Math.round(value))}원`
 }
 
-/** 체크박스 표시 값 */
+// 체크박스 표시 값
 export function isChecked(value: unknown): boolean {
   return ['TRUE', 'true', '✓', 'O', 'Y'].includes(String(value ?? '').trim())
 }
 
-/**
- * 시트 날짜 표시 값 → { iso: "YYYY-MM-DD", month: "YYYY-MM" }
- * 지원: "2026. 10. 7" / "2026-10-07" / "2026/10/07" / "261007"(YYMMDD)
- */
+// 시트 날짜 표시 값 → { iso: "YYYY-MM-DD", month: "YYYY-MM" }
+// 지원: "2026. 10. 7" / "2026-10-07" / "2026/10/07" / "261007"(YYMMDD)
 export function parseSheetDate(value: unknown): { iso: string; month: string } | null {
   const text = String(value ?? '').replace(/,/g, '').trim()
   if (!text) return null
@@ -79,7 +75,7 @@ export function parseSheetDate(value: unknown): { iso: string; month: string } |
   return { iso: `${year}-${mm}-${dd}`, month: `${year}-${mm}` }
 }
 
-/** 날짜 표시용: "2026-10-07" → "2026. 10. 7." 원문이 날짜가 아니면 원문 그대로 */
+// 날짜 표시용: "2026-10-07" → "2026. 10. 7." 원문이 날짜가 아니면 원문 그대로
 export function formatSheetDate(value: unknown): string {
   const parsed = parseSheetDate(value)
   if (!parsed) return String(value ?? '')
@@ -107,13 +103,13 @@ export function formatFetchedAt(value: string): string {
   }).format(date)
 }
 
-/** 목록에서 고유값 (빈 값 제외, 가나다순) */
+// 목록에서 고유값 (빈 값 제외, 가나다순)
 export function uniqueValues<T>(rows: T[], pick: (row: T) => unknown): string[] {
   return Array.from(new Set(rows.map((row) => String(pick(row) ?? '').trim()).filter(Boolean)))
     .sort((a, b) => a.localeCompare(b, 'ko'))
 }
 
-/** 여러 필드에 검색어가 포함되는지 (대소문자·공백 무시) */
+// 여러 필드에 검색어가 포함되는지 (대소문자·공백 무시)
 export function matchesKeyword(values: unknown[], keyword: string): boolean {
   const target = keyword.replace(/\s+/g, '').toLowerCase()
   if (!target) return true

@@ -2,9 +2,11 @@
  * @file date.ts
  * @author 배민경
  * @created 2026-11-20
- * @updated 2026-11-26
- * @description 화면과 API에서 공통으로 사용하는 날짜 유틸리티.
+ * @updated 2026-11-30
+ * @description
+ * 화면과 API에서 공통으로 사용하는 날짜 유틸리티.
  *
+ * @history
  * 20261126 추가: 서버 데이터 조회 시각 표시 형식(formatFetchedTime)
  */
 

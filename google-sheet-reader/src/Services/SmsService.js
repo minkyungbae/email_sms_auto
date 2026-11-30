@@ -2,7 +2,7 @@
  * @file SmsService.js
  * @author 배민경
  * @created 2026-10-06
- * @updated 2026-11-17
+ * @updated 2026-11-30
  * @description
  * 뿌리오 API를 연동하여 문자 바이트 수 계산, 인증 토큰 캐싱 및 SMS/LMS 발송을 처리
  *
@@ -12,11 +12,14 @@
  * - 수신자 전화번호 정제 및 API 표준 Payload 생성
  * - 테스트 모드에서 mock 발송 결과 반환
  * - 뿌리오 API를 통한 실제 메시지 발송 및 응답 결과 변환
-
+ *
+ * @history
  * 20261117 수정: 불필요한 로그 삭제 작업함
+ * 20261130 리팩터링: 전화번호 정규화 → Utils/TextUtil 공통 함수 사용
  */
 
 const CONFIG = require("../Configs/Config.js");
+const TextUtil = require("../Utils/TextUtil.js"); // 20261130 추가: 전화번호 정규화 공통 함수
 
 
 // 설정
@@ -62,9 +65,10 @@ const SmsService = {
 
     // 전화번호 정제
     // 010-1234-5678 → 01012345678
+    // 20261130 수정: TextUtil 공통 함수 사용
     normalizePhone(phone) {
 
-        return String(phone || "").replace(/[^0-9]/g, "");
+        return TextUtil.normalizePhone(phone);
     },
 
 
@@ -94,7 +98,7 @@ const SmsService = {
 
     // =========================================================
     // 2. API 응답 처리: API 응답 JSON 파싱
-    // ========================================================= 
+    // =========================================================
     async parseResponse(response) {
 
         const text = await response.text();

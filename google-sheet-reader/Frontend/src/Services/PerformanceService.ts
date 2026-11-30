@@ -2,13 +2,15 @@
  * @file PerformanceService.ts
  * @author 배민경
  * @created 2026-11-25
- * @updated 2026-11-25
+ * @updated 2026-11-30
  * @description
  * 교육 실적 현황(수료실적_RAW) 조회 API 요청
+ *
+ * 20261130 리팩터링: isRecord → ApiClient 공통 함수 사용
  */
 
 import { API_CONFIG, createPerformanceApiUrl } from '../Configs/api'
-import { requestApiData } from './ApiClient'
+import { isRecord, requestApiData } from './ApiClient'
 import { PERFORMANCE_FIELDS } from '../Types/performance'
 import type {
   PerformanceRecord,
@@ -18,11 +20,7 @@ import type {
 // =======================================
 // 1. 응답 데이터 검증 보조 함수
 // =======================================
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/** 누락된 컬럼은 빈 문자열로 채워 항상 같은 구조로 반환 */
+// 누락된 컬럼은 빈 문자열로 채워 항상 같은 구조로 반환
 function toPerformanceRecord(value: unknown): PerformanceRecord {
   if (!isRecord(value)) {
     throw new Error('수료 실적 데이터 형식이 올바르지 않습니다.')
