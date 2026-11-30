@@ -27,6 +27,7 @@
  *               교육 실적 현황은 GW 데이터만 조회
  * - 2026-11-26: GW에 운영 데이터 메뉴 추가 (수요처 정보 / 운영 인력 / 강사 배정 / 강사비 / 교구재)
  * - 2026-11-26: GW에 MBO 메뉴 추가 (MBO 시트 4~21행)
+ * - 2026-11-27: "사업 소개" 메뉴 이름을 "홈"으로 변경 (사이트 첫 화면)
  *
  * 주요 기능:
  * - 좌측 사이드바 및 메뉴
@@ -47,7 +48,7 @@ import type { IconName } from '../Components/DashboardUI' // 20261125 추가: �
 import EducationDataPage from './EducationDataPage' // 20261118 추가: 교육 데이터 조회 화면
 import LogDataPage from './LogDataPage' // 20261119 추가: 발송 로그 조회 화면
 import MonthlyCalendarPage from './MonthlyCalendarPage' // 20261125 추가: 월별 캘린더 화면
-import BusinessOverviewPage from './BusinessOverviewPage' // 20261126 추가: GW 사업 소개 화면
+import BusinessOverviewPage from './BusinessOverviewPage' // 20261126 추가: GW 사업 소개 화면 (20261127: 홈 화면)
 // 20261126 추가: 운영 데이터 화면
 import DemandPage from './DemandPage'
 import StaffPage from './StaffPage'
@@ -91,7 +92,7 @@ const WORKSPACE_ORDER: BusinessType[] = ['GW', 'DS']
 // 20261126 추가: 사이드바 메뉴 목록 (워크스페이스별로 필터링하여 표시)
 // 20261126 수정: group 추가 (menu: 주 메뉴 / operations: 운영 데이터)
 const NAV_ITEMS: { view: DashboardView; icon: IconName; label: string; group: 'menu' | 'operations' }[] = [
-  { view: 'dashboard', icon: 'dashboard', label: '사업 소개', group: 'menu' },
+  { view: 'dashboard', icon: 'dashboard', label: '홈', group: 'menu' }, // 20261127 수정: 사업 소개 → 홈
   { view: 'education', icon: 'book', label: '교육 실적 현황', group: 'menu' },
   { view: 'mbo', icon: 'chart', label: 'MBO', group: 'menu' }, // 20261126 추가
   { view: 'calendar', icon: 'calendar', label: '월별 캘린더', group: 'menu' },
@@ -114,7 +115,7 @@ const NAV_GROUPS: { group: 'menu' | 'operations'; caption: string }[] = [
 // 20261126 수정: business 삭제
 // =======================================
 const PAGE_TITLES: Record<DashboardView, string> = {
-  dashboard: '사업 소개',
+  dashboard: '홈', // 20261127 수정: 사업 소개 → 홈
   education: '교육 실적 현황',
   calendar: '월별 캘린더',
   logs: '교육 안내 발송',

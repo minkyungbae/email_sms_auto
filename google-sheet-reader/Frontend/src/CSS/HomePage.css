@@ -1,0 +1,398 @@
+/**
+ * @file HomePage.css
+ * @author 배민경
+ * @created 2026-11-27
+ * @updated 2026-11-27
+ * @description
+ * GW 홈 화면 디자인 (BusinessOverviewPage.tsx)
+ * - 사이트 소개 / 최근 30일 현황 / 할 수 있는 일 / 데이터 흐름
+ * - 기존 블랙·화이트·그레이 카드 톤 유지, 묶음별 포인트 색만 사용
+ */
+
+/* =======================================
+   1. 공통
+======================================= */
+.home-page {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+
+.home-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-section-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.home-section-heading h2 {
+  margin: 0;
+  color: #2B2B2B;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.home-section-heading > span {
+  color: #888888;
+  font-size: 12px;
+}
+
+.home-section-heading .home-error {
+  color: #B3261E;
+}
+
+/* =======================================
+   2. 사이트 소개
+======================================= */
+.home-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  padding: 34px 36px;
+  border-radius: 16px;
+  color: #FFFFFF;
+  background: #1C1C1C;
+}
+
+.home-hero-text {
+  max-width: 760px;
+}
+
+.home-hero-text .eyebrow {
+  margin: 0 0 10px;
+  color: #9A9A9A;
+}
+
+.home-hero-text h1 {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.home-hero-text > p:last-child {
+  margin: 12px 0 0;
+  color: #C9C9C9;
+  font-size: 14px;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+.home-hero-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.home-hero-side .refresh-button {
+  border-color: #3A3A3A;
+  color: #FFFFFF;
+  background: #2A2A2A;
+}
+
+.home-hero-side .refresh-button:hover:not(:disabled) {
+  background: #333333;
+}
+
+.home-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #C9C9C9;
+  font-size: 12px;
+}
+
+.home-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9A9A9A;
+}
+
+.home-status.is-ok i { background: #5DCB7A; }
+.home-status.is-error i { background: #F07167; }
+.home-status.is-error { color: #F7B0AA; }
+
+/* =======================================
+   3. 최근 30일 현황
+======================================= */
+.home-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.home-metric {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+}
+
+.home-metric-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  color: #454545;
+  background: #F2F2F2;
+}
+
+.home-metric div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.home-metric div > span {
+  color: #888888;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.home-metric strong {
+  color: #2B2B2B;
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-metric strong small {
+  margin-left: 3px;
+  color: #888888;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+/* =======================================
+   4. 할 수 있는 일
+======================================= */
+.home-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.home-group {
+  overflow: hidden;
+  padding: 0;
+  border-top: 4px solid #2B2B2B;
+}
+
+.home-group-performance { border-top-color: #257DE0; }
+.home-group-operations { border-top-color: #2E9E5B; }
+.home-group-dispatch { border-top-color: #F47230; }
+
+.home-group header {
+  padding: 20px 22px 14px;
+}
+
+.home-group header p {
+  margin: 0 0 6px;
+  color: #AAAAAA;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.home-group header h3 {
+  margin: 0;
+  color: #2B2B2B;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.home-group header span {
+  display: block;
+  margin-top: 6px;
+  color: #888888;
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.home-group ul {
+  margin: 0;
+  padding: 0 10px 10px;
+  list-style: none;
+}
+
+.home-group li button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 9px;
+  color: #454545;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.home-group li button:hover {
+  background: #F6F6F6;
+}
+
+.home-group li button:focus-visible {
+  outline: 2px solid #454545;
+  outline-offset: -2px;
+}
+
+.home-group li button > svg {
+  flex: 0 0 auto;
+  color: #BBBBBB;
+}
+
+.home-link-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #454545;
+  background: #F2F2F2;
+}
+
+.home-group-performance .home-link-icon { color: #1F63B5; background: #EAF2FC; }
+.home-group-operations .home-link-icon { color: #23733A; background: #E8F5EC; }
+.home-group-dispatch .home-link-icon { color: #B4531B; background: #FDEEE5; }
+
+.home-link-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.home-link-text strong {
+  color: #2B2B2B;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.home-link-text small {
+  color: #888888;
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+/* =======================================
+   5. 데이터 흐름
+======================================= */
+.home-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 20px 22px;
+  list-style: none;
+}
+
+.home-flow li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 34px;
+}
+
+.home-flow-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #FFFFFF;
+  background: #2B2B2B;
+}
+
+.home-flow-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-flow-text small {
+  color: #AAAAAA;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.home-flow-text strong {
+  color: #2B2B2B;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.home-flow-text span {
+  color: #888888;
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.home-flow-arrow {
+  position: absolute;
+  right: 8px;
+  color: #CFCFCF;
+}
+
+/* =======================================
+   6. 반응형
+======================================= */
+@media (max-width: 1100px) {
+  .home-groups {
+    grid-template-columns: 1fr;
+  }
+
+  .home-flow {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .home-flow-arrow {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .home-hero {
+    padding: 26px 22px;
+  }
+
+  .home-hero-text h1 {
+    font-size: 24px;
+  }
+
+  .home-hero-side {
+    align-items: flex-start;
+  }
+
+  .home-metrics {
+    grid-template-columns: 1fr;
+  }
+}

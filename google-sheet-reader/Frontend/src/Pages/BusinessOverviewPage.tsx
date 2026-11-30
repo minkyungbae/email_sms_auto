@@ -2,17 +2,18 @@
  * @file BusinessOverviewPage.tsx
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-26
+ * @updated 2026-11-27
  * @description
- * GW(강원SW미래채움) 사업 소개 화면
+ * GW(강원SW미래채움) 홈 화면 (사이트 첫 화면)
  *
  * 20261126 추가: Dashboard.tsx의 사업 소개 영역을 분리하고 GW 전용 지표로 구성
- *               (DS 데이터 제외, DS 워크스페이스에는 사업 소개 화면 없음)
- *
- * 주요 기능:
- * - GW 핵심 지표 (최근 30일): 교육 건수 / 수요처 수 / 참여 강사 수 / 데이터 연결 상태
- * - 서비스 소개 및 주요 기능 바로가기
- * - 20261126 추가: 서버 캐시 사용, 새로고침 버튼은 캐시 무시 후 시트 재조회, 데이터 기준 시각 표시
+ *               (DS 데이터 제외, DS 워크스페이스에는 홈 화면 없음)
+ * 20261127 수정: "사업 소개" → "홈"으로 변경, 첫 화면 구성 개편
+ * - 1. 사이트 소개: 어떤 사이트인지 한 줄 설명 + 데이터 연결 상태
+ * - 2. 최근 30일 현황: 교육 건수 / 수요처 / 참여 강사
+ * - 3. 할 수 있는 일: 성과 확인 / 운영 관리 / 안내 발송 (사이드바 메뉴와 같은 묶음, 누르면 해당 화면으로 이동)
+ * - 4. 데이터 흐름: Google Sheets → 웹 조회·관리 → 문자·이메일 발송·로그
+ * - 서버 캐시 사용, 새로고침 버튼은 캐시 무시 후 시트 재조회
  */
 
 // =======================================
@@ -20,29 +21,36 @@
 // =======================================
 import { useEffect, useMemo } from 'react'
 
-import { Icon, MetricCard } from '../Components/DashboardUI'
+import { Icon } from '../Components/DashboardUI'
 import type { IconName } from '../Components/DashboardUI'
 import { useDashboardData } from '../Hooks/useDashboardData'
 import type { EducationRecord, EducationValue } from '../Types/education'
 
-// 바로가기로 이동할 수 있는 화면
-export type OverviewTargetView = 'education' | 'calendar' | 'logs'
+// 바로가기로 이동할 수 있는 화면 (20261127 수정: 운영 데이터·MBO 추가)
+export type OverviewTargetView =
+  | 'education'
+  | 'mbo'
+  | 'calendar'
+  | 'logs'
+  | 'demand'
+  | 'staff'
+  | 'assignment'
+  | 'fee'
+  | 'materials'
 
-type ServiceFeature = {
+type ServiceLink = {
   view: OverviewTargetView
   icon: IconName
-  overline: string
   title: string
   description: string
-  action: string
 }
 
-type MetricDefinition = {
-  label: string
-  detail: string
-  icon: IconName
-  tone: 'blue' | 'violet' | 'mint' | 'amber'
-  getValue: (records: EducationRecord[]) => number
+type ServiceGroup = {
+  key: string
+  overline: string
+  title: string
+  summary: string
+  links: ServiceLink[]
 }
 
 
@@ -74,85 +82,80 @@ function countUnique(records: EducationRecord[], keys: string[]): number {
 
 
 // =======================================
-// 3. GW 화면 구성
+// 3. 화면 문구 (GW)
 // =======================================
 const BUSINESS_TYPE = 'GW' as const
 
-const CONTENT: {
-  heading: string
-  subtitle: string
-  intro: string
-  metrics: MetricDefinition[]
-  features: ServiceFeature[]
-} = {
-  heading: '강원SW미래채움 교육 사업 운영 관리',
-  subtitle:
-    '강원SW미래채움 교육 사업의 운영 실적, 데이터 관리 및 문자 발송까지 이 곳에서 한 번에 관리하세요.',
-  intro:
-    'Google Sheets에 기록된 강원SW미래채움 교육 운영 데이터를 웹에서 조회하고, 교육 일정에 맞춰 강사에게 문자와 이메일 안내를 발송·관리합니다. 발송 결과는 로그로 저장되어 언제든 확인할 수 있고, 필요한 수신자에게는 내용을 수정해 개별로 다시 보낼 수 있습니다.',
-  metrics: [
-    {
-      label: 'GW 교육 건수',
-      detail: '최근 30일',
-      icon: 'book',
-      tone: 'blue',
-      getValue: (records) => records.length,
-    },
-    {
-      label: '수요처 수',
-      detail: '최근 30일 교육 진행 수요처',
-      icon: 'layers',
-      tone: 'violet',
-      getValue: (records) => countUnique(records, ['내용(수요처명)']),
-    },
-    {
-      label: '참여 강사 수',
-      detail: '최근 30일 근무 강사',
-      icon: 'grid',
-      tone: 'mint',
-      getValue: (records) => countUnique(records, ['강사이름']),
-    },
-  ],
-  features: [
-    {
-      view: 'education',
-      icon: 'book',
-      overline: 'EDUCATION PERFORMANCE',
-      title: '교육 실적 현황',
-      description: 'GW 수료 실적을 그래프와 집계 표로 확인합니다.',
-      action: '교육 실적 보기',
-    },
-    {
-      view: 'logs',
-      icon: 'file',
-      overline: 'DISPATCH',
-      title: '문자·이메일 발송 및 로그',
-      description: 'GW 발송 이력을 검색하고, 자동 발송 실행과 선택한 수신자 개별 발송·내용 수정을 처리합니다.',
-      action: '교육 안내 발송 열기',
-    },
-    {
-      view: 'logs',
-      icon: 'calendar',
-      overline: 'SCHEDULE',
-      title: '예약 발송',
-      description: '매일 오전 10시, GW 발송 기준일에 맞춰 교육 안내 문자와 이메일을 자동 발송합니다.',
-      action: '발송 기준 설정',
-    },
-  ],
+const HERO = {
+  eyebrow: 'GW · EDUCATION OPERATIONS',
+  title: '강원SW미래채움 교육 사업 운영 관리',
+  description:
+    '교육 실적과 성과지표 확인부터 수요처·강사·교구재 관리, 강사 교육 안내 발송까지 교육 사업 운영을 한 곳에서 처리합니다.',
 }
+
+const METRICS: {
+  label: string
+  unit: string
+  icon: IconName
+  getValue: (records: EducationRecord[]) => number
+}[] = [
+  { label: '교육 건수', unit: '건', icon: 'book', getValue: (records) => records.length },
+  { label: '교육 수요처', unit: '곳', icon: 'building', getValue: (records) => countUnique(records, ['내용(수요처명)']) },
+  { label: '참여 강사', unit: '명', icon: 'users', getValue: (records) => countUnique(records, ['강사이름']) },
+]
+
+// 사이드바 메뉴와 같은 순서로 묶음
+const SERVICE_GROUPS: ServiceGroup[] = [
+  {
+    key: 'performance',
+    overline: 'PERFORMANCE',
+    title: '성과 확인',
+    summary: '수료 실적과 성과지표 달성률을 그래프로 확인합니다.',
+    links: [
+      { view: 'education', icon: 'book', title: '교육 실적 현황', description: '월별·지역별 수료 실적과 목표 대비 달성률' },
+      { view: 'mbo', icon: 'chart', title: 'MBO', description: '성과지표 달성률 확인, 진행현황·실적 수정' },
+    ],
+  },
+  {
+    key: 'operations',
+    overline: 'OPERATIONS',
+    title: '운영 관리',
+    summary: '시트에 기록된 운영 데이터를 검색하고 정리해서 봅니다.',
+    links: [
+      { view: 'demand', icon: 'building', title: '수요처 정보', description: '수요처·반·교육과정·교육 기간' },
+      { view: 'staff', icon: 'users', title: '운영 인력', description: '학교 담당자·강사·코디네이터 연락처' },
+      { view: 'assignment', icon: 'clipboard', title: '강사 배정', description: '교육 일정별 역할·배정 인원 캘린더' },
+      { view: 'fee', icon: 'wallet', title: '강사비', description: '예산 대비 사용 현황, 지역별 지급 내역' },
+      { view: 'materials', icon: 'box', title: '교구재', description: '지역별 교구·기자재 보유 현황' },
+    ],
+  },
+  {
+    key: 'dispatch',
+    overline: 'DISPATCH',
+    title: '안내 발송',
+    summary: '교육 일정에 맞춰 강사에게 문자·이메일 안내를 보냅니다.',
+    links: [
+      { view: 'calendar', icon: 'calendar', title: '월별 캘린더', description: '날짜별 교육 일정과 발송 대상 확인' },
+      { view: 'logs', icon: 'file', title: '교육 안내 발송', description: '발송 이력 검색, 개별 재발송, 매일 오전 10시 자동 발송' },
+    ],
+  },
+]
+
+const FLOW_STEPS: { icon: IconName; title: string; description: string }[] = [
+  { icon: 'database', title: 'Google Sheets', description: '교육·운영 데이터 기록' },
+  { icon: 'grid', title: '웹에서 조회·관리', description: '실적 그래프, 운영 데이터 검색, MBO 수정' },
+  { icon: 'bell', title: '문자·이메일 발송', description: '강사 교육 안내 발송, 결과는 시트에 로그 저장' },
+]
 
 
 // =======================================
-// 4. 사업 소개 페이지
+// 4. 홈 화면
 // =======================================
 function BusinessOverviewPage({
   onNavigate,
 }: {
   onNavigate: (view: OverviewTargetView) => void
 }) {
-  const businessType = BUSINESS_TYPE
-  const content = CONTENT
-
   const {
     data,
     status,
@@ -160,7 +163,7 @@ function BusinessOverviewPage({
     isLoading,
     lastUpdated,
     loadEducationData,
-  } = useDashboardData(businessType)
+  } = useDashboardData(BUSINESS_TYPE)
 
   // 최초 진입 시 교육 데이터 조회
   useEffect(() => {
@@ -173,31 +176,41 @@ function BusinessOverviewPage({
     }
   }, [loadEducationData])
 
-  const metricValues = useMemo(
-    () => CONTENT.metrics.map((metric) => metric.getValue(data)),
-    [data],
-  )
+  const metricValues = useMemo(() => METRICS.map((metric) => metric.getValue(data)), [data])
 
   const isConnected = status === 'connected'
+  const statusText = isLoading
+    ? '데이터 조회 중'
+    : isConnected
+      ? `시트 연결됨${lastUpdated ? ` · ${lastUpdated} 기준` : ''}`
+      : '시트 연결 실패'
 
   return (
-    <div className="page-content">
+    <div className="page-content home-page">
 
-      {/* 4-1. 페이지 제목 및 새로고침 */}
-      <section className="page-heading">
-        <div>
-          <p className="eyebrow">OVERVIEW · {businessType}</p>
-          <h1>{content.heading}</h1>
-          <p className="page-subtitle">{content.subtitle}</p>
+      {/* 4-1. 사이트 소개 */}
+      <section className="home-hero">
+        <div className="home-hero-text">
+          <p className="eyebrow">{HERO.eyebrow}</p>
+          <h1>{HERO.title}</h1>
+          <p>{HERO.description}</p>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+        <div className="home-hero-side">
+          <span
+            className={`home-status ${isLoading ? 'is-loading' : isConnected ? 'is-ok' : 'is-error'}`}
+            title={status === 'error' && error ? error : undefined}
+          >
+            <i aria-hidden="true" />
+            {statusText}
+          </span>
+
           <button
             className="refresh-button"
             type="button"
-            onClick={() => void loadEducationData(true)} // 20261126 수정: 캐시 무시
+            onClick={() => void loadEducationData(true)}
             disabled={isLoading}
-            title={`${businessType} 교육 데이터를 시트에서 다시 조회합니다.`}
+            title="교육 데이터를 시트에서 다시 조회합니다."
           >
             <Icon name="refresh" size={16} />
             {isLoading ? '조회 중...' : '데이터 새로고침'}
@@ -205,98 +218,100 @@ function BusinessOverviewPage({
         </div>
       </section>
 
-      {/* 4-2. 사업별 핵심 지표 */}
-      <section className="section-block">
-        <div className="section-heading">
-          <span className="waiting-label">
-            <span />
-            {isLoading
-              ? '데이터 조회 중'
-              : isConnected
-                ? `${businessType} 데이터 연결 완료`
-                : `${businessType} 데이터 연결 실패`}
-          </span>
+      {/* 4-2. 최근 30일 현황 */}
+      <section className="home-section">
+        <div className="home-section-heading">
+          <h2>최근 30일 교육 현황</h2>
+          {status === 'error' && error && <span className="home-error">{error}</span>}
         </div>
 
-        <div className="metric-grid">
-          {content.metrics.map((metric, index) => (
-            <MetricCard
-              key={metric.label}
-              label={metric.label}
-              value={
-                isLoading
-                  ? '조회 중'
-                  : isConnected
-                    ? metricValues[index].toLocaleString()
-                    : '-'
-              }
-              detail={status === 'error' ? '조회 실패' : metric.detail}
-              icon={metric.icon}
-              tone={metric.tone}
-            />
-          ))}
-
-          <MetricCard
-            label="데이터 연결 상태"
-            value={isLoading ? '조회 중' : isConnected ? '연결 완료' : '연결 실패'}
-            detail={
-              status === 'error' && error
-                ? error
-                : lastUpdated
-                  ? `${lastUpdated} 기준 데이터`
-                  : '조회 결과 대기 중'
-            }
-            icon="database"
-            tone="amber"
-          />
-        </div>
-      </section>
-
-      {/* 4-3. 서비스 소개 */}
-      <section className="section-block service-intro-section">
-        <article className="surface-card service-intro-card">
-          <div className="card-heading">
-            <div>
-              <h2>서비스 소개</h2>
-              <p>EDUCATION OPERATIONS &amp; MESSAGE DISPATCH</p>
-            </div>
-          </div>
-
-          <p className="service-intro-text">{content.intro}</p>
-        </article>
-
-        <div className="business-card-grid service-feature-grid">
-          {content.features.map((feature) => (
-            <article key={feature.title} className="business-card">
+        <div className="home-metrics">
+          {METRICS.map((metric, index) => (
+            <article key={metric.label} className="surface-card home-metric">
+              <span className="home-metric-icon" aria-hidden="true">
+                <Icon name={metric.icon} size={18} />
+              </span>
               <div>
-                <div className="business-card-top">
-                  <span className="business-symbol" aria-hidden="true">
-                    <Icon name={feature.icon} size={17} />
-                  </span>
-                </div>
-
-                <p className="business-overline">{feature.overline}</p>
-                <h3>{feature.title}</h3>
-                <p className="business-description">{feature.description}</p>
+                <span>{metric.label}</span>
+                <strong>
+                  {isLoading ? '…' : isConnected ? metricValues[index].toLocaleString() : '-'}
+                  {isConnected && !isLoading && <small>{metric.unit}</small>}
+                </strong>
               </div>
-
-              <button
-                type="button"
-                className="business-card-footer"
-                onClick={() => onNavigate(feature.view)}
-              >
-                <span>{feature.action}</span>
-                <Icon name="chevron" size={14} />
-              </button>
             </article>
           ))}
         </div>
       </section>
 
-      {/* 4-4. 푸터 */}
+      {/* 4-3. 할 수 있는 일 */}
+      <section className="home-section">
+        <div className="home-section-heading">
+          <h2>이 사이트에서 할 수 있는 일</h2>
+          <span>메뉴를 누르면 해당 화면으로 이동합니다.</span>
+        </div>
+
+        <div className="home-groups">
+          {SERVICE_GROUPS.map((group) => (
+            <article key={group.key} className={`surface-card home-group home-group-${group.key}`}>
+              <header>
+                <p>{group.overline}</p>
+                <h3>{group.title}</h3>
+                <span>{group.summary}</span>
+              </header>
+
+              <ul>
+                {group.links.map((link) => (
+                  <li key={link.view}>
+                    <button type="button" onClick={() => onNavigate(link.view)}>
+                      <span className="home-link-icon" aria-hidden="true">
+                        <Icon name={link.icon} size={16} />
+                      </span>
+                      <span className="home-link-text">
+                        <strong>{link.title}</strong>
+                        <small>{link.description}</small>
+                      </span>
+                      <Icon name="chevron" size={14} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* 4-4. 데이터 흐름 */}
+      <section className="home-section">
+        <div className="home-section-heading">
+          <h2>데이터는 이렇게 흘러갑니다</h2>
+          <span>시트를 수정한 뒤 각 화면의 새로고침을 누르면 바로 반영됩니다.</span>
+        </div>
+
+        <ol className="surface-card home-flow">
+          {FLOW_STEPS.map((step, index) => (
+            <li key={step.title}>
+              <span className="home-flow-icon" aria-hidden="true">
+                <Icon name={step.icon} size={18} />
+              </span>
+              <span className="home-flow-text">
+                <small>STEP {index + 1}</small>
+                <strong>{step.title}</strong>
+                <span>{step.description}</span>
+              </span>
+              {index < FLOW_STEPS.length - 1 && (
+                <span className="home-flow-arrow" aria-hidden="true">
+                  <Icon name="chevron" size={16} />
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* 4-5. 푸터 */}
       <footer className="page-footer">
         <span>GOOGLE SHEET READER</span>
-        <span>Education Operations Dashboard · {businessType}</span>
+        <span>강원SW미래채움 교육 사업 운영 관리 · {BUSINESS_TYPE}</span>
       </footer>
     </div>
   )
