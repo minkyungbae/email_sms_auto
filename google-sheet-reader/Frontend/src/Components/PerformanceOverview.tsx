@@ -2,7 +2,7 @@
  * @file PerformanceOverview.tsx
  * @author 배민경
  * @created 2026-11-25
- * @updated 2026-11-26
+ * @updated 2026-11-30
  * @description
  * 교육 실적 현황 화면의 그래프(상단)와 집계 표(중단)
  *
@@ -21,7 +21,9 @@
  * - 연간 교육 유형별 (총 누적 / 월 누적)
  * - 연간 교육 차시별 (총 누적 / 월 누적 / 월별)
  * - 월별 전체 (목표 달성 / 교육 유형별 월×지역)
+ * 
  * 20261126 수정: 조회 시각 문구 통일 ("마지막 조회" → "기준 데이터")
+ * 20261130 수정: 월 누적 == 1월~이번 달까지 쌓인 실적을 합쳐서 보여주도록 수정
  */
 
 import { useEffect, useMemo, useState } from 'react'
@@ -36,7 +38,6 @@ import {
   DemandTypeTable,
   EduTypeTable,
   HourBucketTable,
-  MonthSelect,
   MonthlyBucketTable,
   MonthlyGoalTable,
   MonthlyRegionTable,
@@ -127,9 +128,6 @@ function PerformanceOverview() {
   const [selectedYear, setSelectedYear] = useState<number | null>(null)
   const [targets, setTargets] = useState<Targets>(loadTargets)
 
-  const [summaryMonth, setSummaryMonth] = useState<number | null>(null) // 연간 전체 - 월 누적
-  const [eduTypeMonth, setEduTypeMonth] = useState<number | null>(null) // 교육 유형별 - 월 누적
-  const [bucketMonth, setBucketMonth] = useState<number | null>(null) // 교육 차시별 - 월 누적
   const [monthlyEduType, setMonthlyEduType] = useState(ALL_EDU_TYPES) // 월별 전체 - 교육 유형
 
   // ---------------------------------------
@@ -179,8 +177,15 @@ function PerformanceOverview() {
   const demandTypes = useMemo(() => getDemandTypes(rows), [rows])
 
   const latestMonth = getLatestMonth(rows)
-  const defaultMonth =
-    year === currentYear ? today.getMonth() + 1 : latestMonth ?? 1
+  // 20261130 수정: 월 누적 = 1월 ~ 기준 월(올해는 이번 달, 지난 연도는 데이터가 있는 마지막 월) 합계
+  const cumulativeMonth =
+    year === currentYear ? today.getMonth() + 1 : latestMonth ?? 12
+  const cumulativeLabel = `${year}년 1~${cumulativeMonth}월`
+
+  const cumulativeRows = useMemo(
+    () => rows.filter((row) => row.month !== null && row.month <= cumulativeMonth),
+    [rows, cumulativeMonth],
+  )
 
   // ---------------------------------------
   // 3-5. 집계
@@ -188,10 +193,9 @@ function PerformanceOverview() {
   const yearSummary = useMemo(() => summarizeByRegion(rows, regions), [rows, regions])
   const uniqueDemandCount = useMemo(() => countUniqueDemands(rows), [rows]) // 20261125 추가: 지역 구분 없는 수요처 수
 
-  const selectedSummaryMonth = summaryMonth ?? defaultMonth
   const monthSummary = useMemo(
-    () => summarizeByRegion(rows.filter((row) => row.month === selectedSummaryMonth), regions),
-    [rows, regions, selectedSummaryMonth],
+    () => summarizeByRegion(cumulativeRows, regions),
+    [cumulativeRows, regions],
   )
 
   const demandMatrix = useMemo(
@@ -201,18 +205,16 @@ function PerformanceOverview() {
 
   const eduTypeYear = useMemo(() => sumByEduType(rows, regions, eduTypes), [rows, regions, eduTypes])
 
-  const selectedEduTypeMonth = eduTypeMonth ?? defaultMonth
   const eduTypeMonthData = useMemo(
-    () => sumByEduType(rows.filter((row) => row.month === selectedEduTypeMonth), regions, eduTypes),
-    [rows, regions, eduTypes, selectedEduTypeMonth],
+    () => sumByEduType(cumulativeRows, regions, eduTypes),
+    [cumulativeRows, regions, eduTypes],
   )
 
   const bucketYear = useMemo(() => sumHourBuckets(rows), [rows])
 
-  const selectedBucketMonth = bucketMonth ?? defaultMonth
   const bucketMonthData = useMemo(
-    () => sumHourBuckets(rows.filter((row) => row.month === selectedBucketMonth)),
-    [rows, selectedBucketMonth],
+    () => sumHourBuckets(cumulativeRows),
+    [cumulativeRows],
   )
 
   const bucketByMonth = useMemo(
@@ -469,7 +471,7 @@ function PerformanceOverview() {
             {/* 20261125 추가: 표 설명 */}
             <p className="perf-table-note">
               지역별 수요처 수, 교육 차시, 수료 인원을 집계한 표입니다.
-              연 누적은 {yearLabel} 전체, 월 누적은 선택한 월(종료 월 기준)의 실적입니다.
+              연 누적은 {yearLabel} 전체, 월 누적은 {cumulativeLabel}(종료 월 기준)까지 누적된 실적입니다.
             </p>
             <ul className="perf-criteria">
               <li><b>수요처(개)</b> 수요처명 중복 제외 개수 (총 합계는 지역별 개수의 합)</li>
@@ -486,16 +488,10 @@ function PerformanceOverview() {
               total={yearSummary.total}
             />
 
-            <TableCaption>월 누적</TableCaption>
+            <TableCaption>월 누적 ({cumulativeLabel})</TableCaption>
             <RegionSummaryTable
-              periodLabel="월"
-              periodCell={
-                <MonthSelect
-                  value={selectedSummaryMonth}
-                  onChange={setSummaryMonth}
-                  label="연간 전체 월 선택"
-                />
-              }
+              periodLabel="연도"
+              periodCell={yearLabel}
               items={monthSummary.items}
               total={monthSummary.total}
             />
@@ -529,16 +525,10 @@ function PerformanceOverview() {
               {...eduTypeYear}
             />
 
-            <TableCaption>월 누적</TableCaption>
+            <TableCaption>월 누적 ({cumulativeLabel})</TableCaption>
             <EduTypeTable
-              periodLabel="월"
-              periodCell={
-                <MonthSelect
-                  value={selectedEduTypeMonth}
-                  onChange={setEduTypeMonth}
-                  label="교육 유형별 월 선택"
-                />
-              }
+              periodLabel="연도"
+              periodCell={yearLabel}
               regions={regions}
               types={eduTypes}
               {...eduTypeMonthData}
@@ -552,18 +542,8 @@ function PerformanceOverview() {
             <TableCaption>총 누적</TableCaption>
             <HourBucketTable firstLabel="연도" firstCell={yearLabel} values={bucketYear} />
 
-            <TableCaption>월 누적</TableCaption>
-            <HourBucketTable
-              firstLabel="월"
-              firstCell={
-                <MonthSelect
-                  value={selectedBucketMonth}
-                  onChange={setBucketMonth}
-                  label="교육 차시별 월 선택"
-                />
-              }
-              values={bucketMonthData}
-            />
+            <TableCaption>월 누적 ({cumulativeLabel})</TableCaption>
+            <HourBucketTable firstLabel="연도" firstCell={yearLabel} values={bucketMonthData} />
 
             <TableCaption>월별</TableCaption>
             <MonthlyBucketTable months={bucketByMonth} total={bucketYear} />
