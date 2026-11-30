@@ -30,65 +30,19 @@
   overflow-y: auto; /* 20261126 추가: 운영 데이터 메뉴 추가로 낮은 화면에서 스크롤 */
 }
 
-/* [브랜드 로고와 이름 묶음] */
+/* [브랜드 로고]
+   20261127 수정: GOOGLE SHEET READER 아이콘·글자 → SW미래채움 강원센터 흰색 로고 이미지 */
 .brand-lockup {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 0 9px;
+  padding: 2px 9px 0;
 }
 
-/* [브랜드 로고 아이콘] */
-.brand-mark {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.17);
-  border-radius: 11px;
-  background: linear-gradient(145deg, #666666, #454545);
-  box-shadow: 0 5px 14px rgba(17, 17, 17, 0.22);
-}
-
-/* [브랜드 로고 아이콘] */
-.brand-mark span {
+.brand-logo {
   display: block;
-  width: 4px;
-  border-radius: 5px;
-  background: #ECECEC;
-}
-
-/* [브랜드 로고 아이콘] */
-.brand-mark span:nth-child(1) { height: 10px; opacity: 0.72; }
-/* [브랜드 로고 아이콘] */
-.brand-mark span:nth-child(2) { height: 17px; }
-/* [브랜드 로고 아이콘] */
-.brand-mark span:nth-child(3) { height: 13px; opacity: 0.85; }
-
-/* [브랜드 이름 텍스트] */
-.brand-name {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  letter-spacing: 0.09em;
-  line-height: 1.25;
-}
-
-/* [브랜드 이름 텍스트] */
-.brand-name span {
-  color: #B5B5B5;
-  font-size: 9px;
-  font-weight: 700;
-}
-
-/* [브랜드 이름 텍스트] */
-.brand-name strong {
-  color: #FFFFFF;
-  font-size: 13px;
-  font-weight: 750;
-  letter-spacing: 0.17em;
+  width: 100%;
+  max-width: 190px;
+  height: auto;
 }
 
 /* [워크스페이스 선택 영역] */

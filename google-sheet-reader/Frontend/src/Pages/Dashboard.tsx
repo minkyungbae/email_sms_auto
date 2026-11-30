@@ -30,6 +30,7 @@
  * - 2026-11-27: "사업 소개" 메뉴 이름을 "홈"으로 변경 (사이트 첫 화면)
  * - 2026-11-30: 메뉴 순서 변경 (홈 → MBO → 교육실적현황 → 월별캘린더) / 교육안내 메뉴를 교구재현황 아래로 이동
  *               메뉴명 변경 (교육실적현황 / 월별캘린더 / 교육안내 / 수요처별 / 운영인력별 / 강사배정 / 강사비용 / 교구재현황)
+ * - 2026-11-30: 사이드바 상단 "GOOGLE SHEET READER" → SW미래채움 강원센터 흰색 로고 이미지
  *
  * 주요 기능:
  * - 좌측 사이드바 및 메뉴
@@ -44,6 +45,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { Icon } from '../Components/DashboardUI' // 20261123 수정: 공통 UI 컴포넌트 분리
+import logoWhite from '../assets/swfuture-logo-white.png' // 20261130 추가: 사이드바 로고
 
 import type { IconName } from '../Components/DashboardUI' // 20261125 추가: 기능 소개 아이콘
 
@@ -232,16 +234,9 @@ function Dashboard() {
           5-1. 사이드바
       ======================================= */}
       <aside className="sidebar">
+        {/* 20261130 수정: 서비스 이름 텍스트 → SW미래채움 강원센터 흰색 로고 */}
         <div className="brand-lockup">
-          <div className="brand-mark" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-          <div className="brand-name">
-            <span>GOOGLE SHEET</span>
-            <strong>READER</strong>
-          </div>
+          <img className="brand-logo" src={logoWhite} alt="SW미래채움 강원센터" />
         </div>
         {/* 20261126 수정: 워크스페이스 토글 (GW / DS 사업 전환) */}
         <div className="workspace-switcher-wrap" ref={workspaceMenuRef}>

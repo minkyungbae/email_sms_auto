@@ -2,11 +2,12 @@
  * @file HomePage.css
  * @author 배민경
  * @created 2026-11-27
- * @updated 2026-11-27
+ * @updated 2026-11-30
  * @description
  * GW 홈 화면 디자인 (BusinessOverviewPage.tsx)
  * - 사이트 소개 / 최근 30일 현황 / 할 수 있는 일 / 데이터 흐름
  * - 기존 블랙·화이트·그레이 카드 톤 유지, 묶음별 포인트 색만 사용
+ * - 20261130 수정: 사이트 제목(강원SW미래채움 교육 사업 운영 관리)만 가운데 정렬
  */
 
 /* =======================================
@@ -50,12 +51,17 @@
 /* =======================================
    2. 사이트 소개
 ======================================= */
+/* 20261127 수정: 제목만 배너 전체 폭 기준 가운데 정렬
+   1줄: 작은 영문 제목 / 2줄: 사이트 제목(가운데) / 3줄: 설명 + 오른쪽 연결 상태·새로고침 */
 .home-hero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 20px 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "eyebrow eyebrow"
+    "title title"
+    "desc side";
+  align-items: end;
+  gap: 0 32px;
   padding: 34px 36px;
   border-radius: 16px;
   color: #FFFFFF;
@@ -63,8 +69,13 @@
 }
 
 .home-hero-text {
-  max-width: 760px;
+  display: contents;
 }
+
+.home-hero-text .eyebrow { grid-area: eyebrow; }
+.home-hero-text h1 { grid-area: title; text-align: center; }
+.home-hero-text > p:last-child { grid-area: desc; max-width: 760px; }
+.home-hero-side { grid-area: side; }
 
 .home-hero-text .eyebrow {
   margin: 0 0 10px;
@@ -72,15 +83,15 @@
 }
 
 .home-hero-text h1 {
-  margin: 0;
+  margin: 4px 0 0;
   color: #FFFFFF;
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .home-hero-text > p:last-child {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   color: #C9C9C9;
   font-size: 14px;
   line-height: 1.7;
@@ -381,6 +392,13 @@
 
 @media (max-width: 760px) {
   .home-hero {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "eyebrow"
+      "title"
+      "desc"
+      "side";
+    row-gap: 14px;
     padding: 26px 22px;
   }
 
