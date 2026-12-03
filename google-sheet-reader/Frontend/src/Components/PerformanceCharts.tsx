@@ -2,7 +2,7 @@
  * @file PerformanceCharts.tsx
  * @author 배민경
  * @created 2026-11-25
- * @updated 2026-11-30
+ * @updated 2026-12-03
  * @description
  * 교육 실적 현황 화면의 SVG 그래프 (외부 차트 라이브러리 없이 구현)
  *
@@ -17,6 +17,15 @@
  * 20261127 수정: 색상 분리
  * - 지역별 수료 실적(BreakdownDonut) 색을 바꿔도 월별 그래프 색이 같이 바뀌지 않도록
  *   REGION_COLORS(지역 도넛) / COMBO_COLORS(월별 그래프)로 나눔
+ *
+ * 20261203 수정: 지역별 수료 실적에서 춘천이 "기타"로 묶이던 문제
+ * - 원인: 색상이 3개뿐이라 지역이 4개 이상(예: 강릉·원주·춘천·미지정)이면 앞 2개만 표시하고 나머지를 "기타"로 합침
+ * - 색상을 6개로 늘려 6개 지역까지는 모두 따로 표시
+ *
+ * 20261203 수정: 목표 대비 달성 도넛(ProgressDonut) 아래 목표·초과 칸을 지역별 도넛 범례와 같은 목록 형식으로 변경
+ * - 기존: 배경색 있는 2칸 상자 (perf-donut-facts) → 삭제
+ * - 변경: 점 · 항목명 · 인원 · 비율 한 줄씩 (perf-legend 공통 사용)
+ *   수료 실적(달성률) / 목표 / 초과 또는 잔여(목표 대비 비율)
  */
 
 import { useState } from 'react'
@@ -28,8 +37,9 @@ import { formatNumber, formatPercent } from '../Utils/performanceStats'
 // 20261127 수정: 지역 도넛 / 월별 그래프 색상 분리
 // =======================================
 
-// 지역별 수료 실적 도넛: 항목 순서대로 (강릉 / 원주 / 춘천)
-const REGION_COLORS = ['#E06666', '#57BB8A', '#6D9EEB'] as const
+// 지역별 수료 실적 도넛: 항목 순서대로 (강릉 / 원주 / 춘천 / 그 외 지역·미지정)
+// 20261203 수정: 3색 → 6색 (지역이 4개 이상일 때 춘천이 "기타"로 묶이던 문제 수정)
+const REGION_COLORS = ['#E06666', '#57BB8A', '#6D9EEB', '#F6B26B', '#8E7CC3', '#76A5AF'] as const
 
 // 월별 수료 인원 · 연간 누적 그래프 (기존 색상 유지)
 const COMBO_COLORS = {
@@ -38,7 +48,8 @@ const COMBO_COLORS = {
 } as const
 
 const TRACK_COLOR = '#ECECEC'
-const OTHER_COLOR = '#B5B5B5' // 4번째 이후 항목은 회색으로 묶어 표시
+const OTHER_COLOR = '#B5B5B5' // 색상 개수(6개)를 넘는 항목은 회색 "기타"로 묶어 표시
+const TARGET_COLOR = '#B5B5B5' // 20261203 추가: 목표 대비 달성 도넛 범례의 목표 점
 
 // =======================================
 // 2. 도넛 경로 계산
@@ -67,6 +78,7 @@ export function ProgressDonut({
   const rate = target > 0 ? value / target : 0
   const filled = Math.min(Math.max(rate, 0), 1) * CIRCUMFERENCE
   const remaining = target - value
+  const isOver = remaining <= 0 // 20261203 추가: 목표 달성(초과) 여부
 
   return (
     <article className="surface-card perf-chart-card">
@@ -113,16 +125,31 @@ export function ProgressDonut({
         </div>
       </div>
 
-      <dl className="perf-donut-facts">
-        <div>
-          <dt>목표</dt>
-          <dd>{formatNumber(target)}명</dd>
-        </div>
-        <div>
-          <dt>{remaining > 0 ? '잔여' : '초과'}</dt>
-          <dd>{formatNumber(Math.abs(remaining))}명</dd>
-        </div>
-      </dl>
+      {/* 20261203 수정: 배경 상자(perf-donut-facts) → 지역별 도넛과 같은 범례 목록 */}
+      <ul className="perf-legend">
+        <li>
+          <i style={{ background: color }} aria-hidden="true" />
+          <span>수료 실적</span>
+          <strong>{formatNumber(value)}명</strong>
+          <em>{formatPercent(rate)}</em>
+        </li>
+        <li>
+          <i style={{ background: TARGET_COLOR }} aria-hidden="true" />
+          <span>목표</span>
+          <strong>{formatNumber(target)}명</strong>
+          <em>100%</em>
+        </li>
+        <li>
+          {/* 초과·잔여는 속이 빈 점으로 구분 (초과: 그래프 색 / 잔여: 회색) */}
+          <i
+            style={{ border: `2px solid ${isOver ? color : TARGET_COLOR}`, boxSizing: 'border-box' }}
+            aria-hidden="true"
+          />
+          <span>{isOver ? '초과' : '잔여'}</span>
+          <strong>{formatNumber(Math.abs(remaining))}명</strong>
+          <em>{target > 0 ? formatPercent(Math.abs(remaining) / target) : '-'}</em>
+        </li>
+      </ul>
     </article>
   )
 }
@@ -146,7 +173,9 @@ export function BreakdownDonut({
 }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
 
-  // 색상은 항목 순서에 고정 (4번째부터는 "기타"로 묶음)
+  // 색상은 항목 순서에 고정
+  // 20261203 수정: 항목이 색상 개수(6개) 이하면 모두 따로 표시,
+  //               넘으면 앞 5개 + 나머지를 "기타"로 묶음 (기존: 4개만 되어도 앞 2개만 표시)
   const visibleItems: (BreakdownItem & { color: string })[] =
     items.length <= REGION_COLORS.length
       ? items.map((item, index) => ({ ...item, color: REGION_COLORS[index] }))
