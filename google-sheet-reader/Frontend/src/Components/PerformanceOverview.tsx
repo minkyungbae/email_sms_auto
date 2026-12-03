@@ -2,7 +2,7 @@
  * @file PerformanceOverview.tsx
  * @author 배민경
  * @created 2026-11-25
- * @updated 2026-11-30
+ * @updated 2026-12-03
  * @description
  * 교육 실적 현황 화면의 그래프(상단)와 집계 표(중단)
  *
@@ -26,6 +26,7 @@
  * 20261126 수정: 조회 시각 문구 통일 ("마지막 조회" → "기준 데이터")
  * 20261130 수정: 월 누적 표(연간 전체 / 교육 유형별 / 교육 차시별)를 월 선택 방식 → 1월~기준 월 누적 방식으로 변경
  *               (올해는 이번 달까지, 지난 연도는 데이터가 있는 마지막 월까지 합산 · 기간 칸에 연도 표시)
+ * 20261203 수정: 지역별 수료 실적 도넛에는 강릉 / 원주 / 춘천만 표시 (그 외 지역·미지정 값은 도넛에서 제외)
  */
 
 import { useEffect, useMemo, useState } from 'react'
@@ -63,6 +64,12 @@ import {
   summarizeByRegion,
   toPerformanceRow,
 } from '../Utils/performanceStats'
+
+// =======================================
+// 0. 지역별 수료 실적 도넛에 표시할 지역 (20261203 추가)
+// 이 목록에 없는 지역(미지정 등)은 도넛에서 제외, 표시 순서도 이 목록 순서
+// =======================================
+const DONUT_REGIONS = ['강릉', '원주', '춘천']
 
 // =======================================
 // 1. 목표 인원 (브라우저에 저장)
@@ -402,9 +409,9 @@ function PerformanceOverview() {
             <BreakdownDonut
               title="지역별 수료 실적"
               description="지역별 종료 수료 인원(총) 합계"
-              items={yearSummary.items.map((item) => ({
-                label: item.region,
-                value: item.completed,
+              items={DONUT_REGIONS.map((region) => ({ // 20261203 수정: 강릉 / 원주 / 춘천만 표시
+                label: region,
+                value: yearSummary.items.find((item) => item.region === region)?.completed ?? 0,
               }))}
             />
           </section>
