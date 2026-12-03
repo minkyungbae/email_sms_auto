@@ -2,7 +2,7 @@
  * @file DataQueryService.js
  * @author 배민경
  * @created 2026-11-26
- * @updated 2026-11-30
+ * @updated 2026-12-03
  * @description
  * 웹 화면용 교육 일정 / 발송 로그 조회 (서버 캐시 적용)
  *
@@ -18,6 +18,8 @@
  * @history
  * 20261126 추가: 데이터 로드 속도 개선
  * 20261130 리팩터링: 발송 로그 Apps Script 요청 → Utils/LogAppsScriptClient 공통 함수 사용, fetchLogRecords export
+ * 20261203 수정: fetchLogRecords export 삭제
+ *               - logRoutes.js가 캐시를 거치지 않고 직접 조회하던 문제 수정 → 외부에서는 getLogRecords 사용
  */
 
 const DataCache = require("../Utils/DataCache.js");
@@ -158,7 +160,6 @@ module.exports = {
     CACHE_KEYS,
     getEducationRange,
     getEducationDate,
-    fetchLogRecords, // 20261130 추가: logRoutes.js 에서 캐시 없이 조회할 때 사용
     getLogRecords,
     invalidateLogRecords,
     updateCachedManualConfirmation,
